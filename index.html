@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=11" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=11">
+<link rel="icon" href="icon.svg?v=12" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=12">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
@@ -126,6 +126,22 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .muscle-pill{display:flex;justify-content:space-between;align-items:center;background:#101010;border:1px solid var(--line);border-radius:10px;padding:6px 9px}
 .muscle-dot{width:10px;height:10px;border-radius:999px;display:inline-block;margin-left:6px}
 .big-chart{width:100%;height:130px;display:block}
+.timer-box{margin-top:12px;padding:14px;border-radius:16px;background:#101010;border:1px solid rgba(250,204,21,.28);display:flex;align-items:center;gap:14px}
+.timer-ring-wrap{position:relative;width:78px;height:78px;flex-shrink:0}
+.timer-ring{width:78px;height:78px;transform:rotate(-90deg)}
+.timer-ring circle{fill:none;stroke-width:6}
+.timer-ring .track{stroke:#262626}
+.timer-ring .prog{stroke:var(--y);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.timer-ring.done .prog{stroke:#4ade80}
+.timer-center{position:inset:0;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:.96rem;color:var(--y)}
+.timer-center small{font-size:.66rem;color:var(--dim)}
+.timer-controls{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.timer-presets{display:flex;gap:6px;flex-wrap:wrap}
+.timer-presets button{padding:6px 10px;font-size:.78rem;border-radius:999px}
+.timer-custom{display:flex;gap:6px;align-items:center}
+.timer-custom input{margin:0;padding:8px 10px;font-size:.86rem;width:82px}
+@keyframes pulseRing{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.timer-box.running .timer-ring-wrap{animation:pulseRing 1.4s ease-in-out infinite}
 .api-status{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:.78rem;font-weight:700;margin-bottom:8px;border:1px solid var(--line)}
 .api-ok{background:rgba(74,222,128,.12);color:#4ade80;border-color:rgba(74,222,128,.35)}
 .api-off{background:rgba(248,113,113,.12);color:#f87171;border-color:rgba(248,113,113,.35)}
@@ -142,7 +158,7 @@ nav .plus::after{display:none}
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=11" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="brand"><img src="icon.svg?v=12" alt="MacroSnap"><span>MacroSnap</span></div>
   <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
@@ -397,7 +413,15 @@ function weightRangeChart(daysCount){
 
 const curKey=()=>selectedDate;
 const shiftDate=n=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+n);selectedDate=fmtKey(d);draft=null;editIdx=null;render()};
-const dateLabel=()=>{const t=fmtKey();if(selectedDate===t)return 'היום · '+selectedDate;const y=new Date();y.setDate(y.getDate()-1);if(selectedDate===fmtKey(y))return 'אתמול · '+selectedDate;return selectedDate};
+const dateLabel=()=>{
+  const t=fmtKey();
+  if(selectedDate===t)return 'היום · '+selectedDate;
+  const y=new Date();y.setDate(y.getDate()-1);
+  if(selectedDate===fmtKey(y))return 'אתמול · '+selectedDate;
+  const tm=new Date();tm.setDate(tm.getDate()+1);
+  if(selectedDate===fmtKey(tm))return 'מחר · '+selectedDate;
+  return selectedDate;
+};
 
 const day=(k=curKey())=>S.days[k]||(S.days[k]={meals:[],water:0,done:[],sets:[],steps:0,weight:0});
 function persistApiKey(val){
@@ -737,7 +761,30 @@ const views={
       </div>
       <div class="row" style="margin-top:8px">
         <button class="btn-y" style="flex:1" onclick="addSet()">שמור סט</button>
-        <button class="btn-ghost" onclick="rest(90)">⏱️ <span id="t">90ש׳ מנוחה</span></button>
+        <button class="btn-ghost" onclick="startTimer(timerState.total||90)">⏱️ <span id="t">90ש׳ מנוחה</span></button>
+      </div>
+      <div class="timer-box" id="timerBox">
+        <div class="timer-ring-wrap">
+          <svg class="timer-ring" id="timerRing" viewBox="0 0 78 78">
+            <circle class="track" cx="39" cy="39" r="31"></circle>
+            <circle class="prog" id="timerProg" cx="39" cy="39" r="31" stroke-dasharray="194.78" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="timer-center"><span id="timerTxt">90ש׳</span><small id="timerSub">מוכן</small></div>
+        </div>
+        <div class="timer-controls">
+          <div class="timer-presets">
+            <button class="btn-ghost" onclick="startTimer(45)">45ש׳</button>
+            <button class="btn-ghost" onclick="startTimer(60)">60ש׳</button>
+            <button class="btn-ghost" onclick="startTimer(90)">90ש׳</button>
+            <button class="btn-ghost" onclick="startTimer(120)">2 דק׳</button>
+          </div>
+          <div class="timer-custom">
+            <input id="customSec" type="number" min="5" max="3600" placeholder="שניות" value="${timerState.total||90}">
+            <button class="pill btn-y" onclick="startTimer($('#customSec').value)">הפעל</button>
+            <button class="pill btn-ghost" onclick="stopTimer()">עצור</button>
+            <button class="pill btn-ghost" onclick="resetTimer()">אפס</button>
+          </div>
+        </div>
       </div>
     </div>
     ${d.sets.map((s,i)=>`<div class="card row"><span><b>${esc(s.e)}</b> · ${+s.kg} ק״ג × ${+s.r} <small>RIR ${+s.rir}</small></span><button class="pill" onclick="del('sets',${i})">✕</button></div>`).join('')||'<small>עדיין לא נרשמו סטים ביום זה.</small>'}`;
@@ -803,6 +850,7 @@ function goTo(idx){
   positionPager(0,true);
   renderNav();
   animateBars();
+  paintTimer();
 }
 
 function animateBars(){
@@ -913,10 +961,62 @@ function last(){
   const h=Object.entries(S.days).sort().reverse().find(([k,d])=>k<curKey()&&d.sets.some(s=>s.e==e));
   $('#prev').textContent=h?'אימון קודם: '+h[1].sets.filter(s=>s.e==e).map(s=>s.kg+'×'+s.r).join(', '):'';
 }
-function rest(s){
-  clearInterval(timer);const end=Date.now()+s*1000;
-  timer=setInterval(()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1000));if($('#t'))$('#t').textContent=l?l+'ש׳':'יאללה סט!';if(!l){clearInterval(timer);navigator.vibrate?.([250,100,250])}},250);
+let timerState={active:false,total:90,left:90,end:0,done:false};
+const CIRC=2*Math.PI*31;
+
+function paintTimer(){
+  const box=$('#timerBox');
+  const prog=$('#timerProg');
+  const txt=$('#timerTxt');
+  const sub=$('#timerSub');
+  const ring=$('#timerRing');
+  if(!box||!prog||!txt||!sub||!ring)return;
+  const total=Math.max(1,timerState.total||90);
+  const left=Math.max(0,timerState.left||0);
+  const ratio=left/total;
+  prog.setAttribute('stroke-dasharray',CIRC.toFixed(2));
+  prog.setAttribute('stroke-dashoffset',(CIRC*(1-ratio)).toFixed(2));
+  const mins=Math.floor(left/60),secs=left%60;
+  txt.textContent=mins?`${mins}:${String(secs).padStart(2,'0')}`:`${secs}ש׳`;
+  sub.textContent=timerState.done?'הסתיים!':(timerState.active?'פעיל':'מוכן');
+  box.classList.toggle('running',timerState.active);
+  ring.classList.toggle('done',timerState.done);
+  if($('#t'))$('#t').textContent=timerState.active?`${left}ש׳`:(timerState.done?'יאללה סט!':'90ש׳ מנוחה');
 }
+
+function startTimer(sec){
+  const s=Math.max(5,Math.min(3600,parseInt(sec,10)||90));
+  clearInterval(timer);
+  timerState={active:true,total:s,left:s,end:Date.now()+s*1000,done:false};
+  paintTimer();
+  timer=setInterval(()=>{
+    const l=Math.max(0,Math.ceil((timerState.end-Date.now())/1000));
+    timerState.left=l;
+    if(l<=0){
+      clearInterval(timer);
+      timerState.active=false;
+      timerState.done=true;
+      paintTimer();
+      navigator.vibrate?.([250,100,250]);
+      return;
+    }
+    paintTimer();
+  },200);
+}
+
+function stopTimer(){
+  clearInterval(timer);
+  timerState.active=false;
+  paintTimer();
+}
+
+function resetTimer(){
+  clearInterval(timer);
+  timerState={active:false,total:timerState.total||90,left:timerState.total||90,end:0,done:false};
+  paintTimer();
+}
+
+function rest(s){startTimer(s);}
 
 const MEAL_SCHEMA_PROMPT=`You are a strict sports-nutrition estimator for meal logging.
 Rules:
