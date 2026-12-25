@@ -1,4 +1,4 @@
-const CACHE = 'macrosnap-v8';
+const CACHE = 'macrosnap-v9';
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
