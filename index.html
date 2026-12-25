@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=10" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=10">
+<link rel="icon" href="icon.svg?v=11" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=11">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
@@ -111,6 +111,21 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.8rem;margin:0 0 6px 6px}
 
 .coach-out{margin-top:10px;padding:12px;border-radius:12px;background:#111;border:1px solid rgba(250,204,21,.3);font-size:.85rem;line-height:1.55;white-space:pre-wrap}
+.range-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.range-tabs button{padding:8px 4px;font-size:.8rem;border-radius:10px;background:var(--card2);color:var(--dim)}
+.range-tabs button.on{background:var(--y);color:#111;font-weight:700}
+.tpl-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.tpl-tabs button{padding:9px 6px;font-size:.82rem;border-radius:11px;background:var(--card2);color:var(--dim);border:1px solid var(--line)}
+.tpl-tabs button.on{background:var(--y-dim);color:var(--y);border-color:rgba(250,204,21,.5);font-weight:700}
+.ex-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.ex-row:first-child{border-top:0}
+.ex-meta{font-size:.77rem;color:var(--dim)}
+.heatmap-wrap{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center}
+.heatmap-svg{width:100%;max-height:220px}
+.muscle-legend{display:flex;flex-direction:column;gap:6px;font-size:.8rem}
+.muscle-pill{display:flex;justify-content:space-between;align-items:center;background:#101010;border:1px solid var(--line);border-radius:10px;padding:6px 9px}
+.muscle-dot{width:10px;height:10px;border-radius:999px;display:inline-block;margin-left:6px}
+.big-chart{width:100%;height:130px;display:block}
 .api-status{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:.78rem;font-weight:700;margin-bottom:8px;border:1px solid var(--line)}
 .api-ok{background:rgba(74,222,128,.12);color:#4ade80;border-color:rgba(74,222,128,.35)}
 .api-off{background:rgba(248,113,113,.12);color:#f87171;border-color:rgba(248,113,113,.35)}
@@ -127,7 +142,7 @@ nav .plus::after{display:none}
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=10" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="brand"><img src="icon.svg?v=11" alt="MacroSnap"><span>MacroSnap</span></div>
   <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
@@ -178,6 +193,207 @@ const savedApi=(localStorage.getItem('macrosnap_api')||sessionStorage.getItem('m
 if(savedApi&&!S.api)S.api=savedApi;
 if(!S.model||S.model==='gemini-flash-latest'||S.model==='gemini-2.5-flash')S.model='gemini-3.5-flash-lite';
 let tabIdx=0,activeCat='breakfast',foodMode='photo',draft=null,editIdx=null,selectedDate=fmtKey(),timer=null,coachLoading=false;
+let insightRange=30;
+let activeWorkoutTpl='auto';
+
+const WORKOUT_TEMPLATES={
+  A:{
+    title:'Workout A (ראשון & חמישי)',
+    days:[0,4],
+    exercises:[
+      {e:'Weighted pushups',muscle:'chest',sec:'triceps',sets:3,reps:'8-15',kg:12,rir:2},
+      {e:'Negative pull-ups',muscle:'back',sec:'biceps',sets:3,reps:'8-15',kg:0,rir:2},
+      {e:'Overhead press',muscle:'shoulders',sec:'triceps',sets:3,reps:'8-15',kg:12,rir:2},
+      {e:'Biceps curls',muscle:'biceps',sec:null,sets:3,reps:'12-20',kg:12,rir:2},
+      {e:'Skullcrusher',muscle:'triceps',sec:null,sets:3,reps:'15-20',kg:12,rir:2},
+      {e:'Plank',muscle:'core',sec:null,sets:3,reps:'30-60s',kg:0,rir:2},
+      {e:'Lateral raise',muscle:'shoulders',sec:null,sets:3,reps:'8-15',kg:12,rir:2},
+      {e:'Front squat',muscle:'quads',sec:'core',sets:3,reps:'8-15',kg:12,rir:2},
+      {e:'Romanian deadlift',muscle:'hamstrings',sec:'back',sets:3,reps:'8-15',kg:12,rir:2},
+      {e:'Calf raise',muscle:'calves',sec:null,sets:3,reps:'15-25',kg:12,rir:2}
+    ]
+  },
+  B:{
+    title:'Workout B (שלישי & שישי)',
+    days:[2,5],
+    exercises:[
+      {e:'Overhead press',muscle:'shoulders',sec:'triceps',sets:3,reps:'8-15',kg:12,rir:2},
+      {e:'Dumbbell row',muscle:'back',sec:'biceps',sets:3,reps:'8-15',kg:12,rir:2},
+      {e:'Incline bench press / decline pushups',muscle:'chest',sec:'triceps',sets:3,reps:'8-15',kg:12,rir:2},
+      {e:'Hammer curl',muscle:'biceps',sec:'triceps',sets:3,reps:'12-20',kg:12,rir:2},
+      {e:'Plank',muscle:'core',sec:null,sets:3,reps:'30-60s',kg:0,rir:2},
+      {e:'Lateral raise',muscle:'shoulders',sec:null,sets:3,reps:'15-20',kg:12,rir:2},
+      {e:'Lunges',muscle:'quads',sec:'calves',sets:3,reps:'12-15',kg:12,rir:2},
+      {e:'Front squat',muscle:'quads',sec:'core',sets:3,reps:'8-12',kg:12,rir:2},
+      {e:'Calf raise',muscle:'calves',sec:null,sets:3,reps:'15-25',kg:12,rir:2}
+    ]
+  }
+};
+
+const MUSCLE_LABELS={
+  chest:'חזה',back:'גב',shoulders:'כתפיים',biceps:'יד קדמית',
+  triceps:'יד אחורית',core:'ליבה',quads:'ארבע-ראשי',hamstrings:'המסטרינג',calves:'תאומים'
+};
+
+function detectWorkoutForDate(dateStr){
+  const dow=new Date(dateStr+'T12:00:00').getDay();
+  if(WORKOUT_TEMPLATES.A.days.includes(dow))return 'A';
+  if(WORKOUT_TEMPLATES.B.days.includes(dow))return 'B';
+  return 'A';
+}
+
+function getEffectiveWorkoutKey(){
+  return activeWorkoutTpl==='auto'?detectWorkoutForDate(selectedDate):activeWorkoutTpl;
+}
+
+function inferMuscle(name){
+  const s=String(name||'').toLowerCase();
+  for(const k of ['A','B']){
+    const hit=WORKOUT_TEMPLATES[k].exercises.find(x=>x.e.toLowerCase()===s);
+    if(hit)return hit;
+  }
+  if(s.includes('press')||s.includes('pushup')||s.includes('chest')||s.includes('חזה'))return {muscle:'chest',sec:'triceps'};
+  if(s.includes('row')||s.includes('pull')||s.includes('deadlift')||s.includes('back')||s.includes('גב'))return {muscle:'back',sec:'biceps'};
+  if(s.includes('lateral')||s.includes('shoulder')||s.includes('כתפ'))return {muscle:'shoulders',sec:null};
+  if(s.includes('curl')||s.includes('bicep')||s.includes('קדמית'))return {muscle:'biceps',sec:null};
+  if(s.includes('skull')||s.includes('tricep')||s.includes('אחורית'))return {muscle:'triceps',sec:null};
+  if(s.includes('plank')||s.includes('core')||s.includes('ליבה'))return {muscle:'core',sec:null};
+  if(s.includes('squat')||s.includes('lunge')||s.includes('quad')||s.includes('סקוואט'))return {muscle:'quads',sec:'calves'};
+  if(s.includes('calf')||s.includes('תאומים'))return {muscle:'calves',sec:null};
+  return {muscle:'core',sec:null};
+}
+
+function heatColor(ratio){
+  const r=Math.max(0,Math.min(1,ratio));
+  if(r<=0)return '#2a2a2a';
+  const red=Math.round(120+135*r);
+  const green=Math.round(95*(1-r*0.85));
+  const blue=Math.round(35*(1-r));
+  return `rgb(${red},${green},${blue})`;
+}
+
+function muscleScores(sets){
+  const scores={chest:0,back:0,shoulders:0,biceps:0,triceps:0,core:0,quads:0,hamstrings:0,calves:0};
+  for(const s of (sets||[])){
+    const m=inferMuscle(s.e);
+    const load=Math.max(1,(+s.kg||12)*Math.max(1,+s.r||10)/120);
+    if(m.muscle&&scores[m.muscle]!==undefined)scores[m.muscle]+=load;
+    if(m.sec&&scores[m.sec]!==undefined)scores[m.sec]+=load*0.45;
+  }
+  const max=Math.max(...Object.values(scores),0.01);
+  return {scores,max};
+}
+
+function bodyHeatmapSvg(sets){
+  const {scores,max}=muscleScores(sets);
+  const c=k=>heatColor(scores[k]/max);
+  const topMuscles=Object.entries(scores)
+    .filter(([,v])=>v>0)
+    .sort((a,b)=>b[1]-a[1])
+    .slice(0,5);
+
+  return `<div class="heatmap-wrap">
+    <svg class="heatmap-svg" viewBox="0 0 140 240" aria-label="Body muscle heatmap">
+      <!-- Head -->
+      <circle cx="70" cy="22" r="14" fill="#232323" stroke="#3f3f3f" stroke-width="1.5"/>
+      <!-- Shoulders -->
+      <ellipse cx="44" cy="54" rx="11" ry="13" fill="${c('shoulders')}" stroke="#111" stroke-width="1.2"/>
+      <ellipse cx="96" cy="54" rx="11" ry="13" fill="${c('shoulders')}" stroke="#111" stroke-width="1.2"/>
+      <!-- Chest -->
+      <rect x="52" y="45" width="36" height="28" rx="8" fill="${c('chest')}" stroke="#111" stroke-width="1.2"/>
+      <!-- Core -->
+      <rect x="56" y="76" width="28" height="36" rx="7" fill="${c('core')}" stroke="#111" stroke-width="1.2"/>
+      <!-- Back accent strip -->
+      <rect x="64" y="48" width="12" height="44" rx="4" fill="${c('back')}" opacity="0.65"/>
+      <!-- Arms: Biceps & Triceps -->
+      <rect x="30" y="66" width="11" height="34" rx="5" fill="${c('biceps')}" stroke="#111" stroke-width="1.2"/>
+      <rect x="99" y="66" width="11" height="34" rx="5" fill="${c('triceps')}" stroke="#111" stroke-width="1.2"/>
+      <!-- Forearms -->
+      <rect x="27" y="104" width="10" height="32" rx="5" fill="#262626"/>
+      <rect x="103" y="104" width="10" height="32" rx="5" fill="#262626"/>
+      <!-- Quads -->
+      <rect x="48" y="118" width="19" height="54" rx="7" fill="${c('quads')}" stroke="#111" stroke-width="1.2"/>
+      <rect x="73" y="118" width="19" height="54" rx="7" fill="${c('quads')}" stroke="#111" stroke-width="1.2"/>
+      <!-- Hamstrings side markers -->
+      <rect x="51" y="138" width="6" height="30" rx="3" fill="${c('hamstrings')}" opacity="0.7"/>
+      <rect x="83" y="138" width="6" height="30" rx="3" fill="${c('hamstrings')}" opacity="0.7"/>
+      <!-- Calves -->
+      <rect x="50" y="178" width="15" height="46" rx="6" fill="${c('calves')}" stroke="#111" stroke-width="1.2"/>
+      <rect x="75" y="178" width="15" height="46" rx="6" fill="${c('calves')}" stroke="#111" stroke-width="1.2"/>
+    </svg>
+    <div class="muscle-legend">
+      <small>עוצמת עבודה לפי שריר (ככל שאדום יותר — חזק יותר):</small>
+      ${topMuscles.length?topMuscles.map(([k,v])=>{
+        const pct=Math.round((v/max)*100);
+        return `<div class="muscle-pill"><span><i class="muscle-dot" style="background:${heatColor(v/max)}"></i>${MUSCLE_LABELS[k]||k}</span><b>${pct}%</b></div>`;
+      }).join(''):'<small>בחר Workout A/B או הוסף סטים כדי לראות מפת שרירים.</small>'}
+    </div>
+  </div>`;
+}
+
+function applyWorkoutTemplate(tplKey){
+  const effective=tplKey==='auto'?detectWorkoutForDate(selectedDate):tplKey;
+  activeWorkoutTpl=tplKey;
+  const tpl=WORKOUT_TEMPLATES[effective];
+  if(!tpl)return;
+  const d=day();
+  // Avoid duplicating if already applied with identical exercise count on same day
+  const existingNames=new Set(d.sets.map(s=>s.e));
+  for(const ex of tpl.exercises){
+    if(existingNames.has(ex.e))continue;
+    const repNum=parseInt(ex.reps,10)||12;
+    for(let i=0;i<ex.sets;i++){
+      d.sets.push({e:ex.e,kg:ex.kg,r:repNum,rir:ex.rir});
+    }
+  }
+  done();
+}
+
+function addSingleTemplateExercise(tplKey,idx){
+  const tpl=WORKOUT_TEMPLATES[tplKey];
+  if(!tpl||!tpl.exercises[idx])return;
+  const ex=tpl.exercises[idx];
+  const repNum=parseInt(ex.reps,10)||12;
+  const d=day();
+  for(let i=0;i<ex.sets;i++){
+    d.sets.push({e:ex.e,kg:ex.kg,r:repNum,rir:ex.rir});
+  }
+  done();
+}
+
+function weightRangeChart(daysCount){
+  const list=[];
+  const base=new Date(selectedDate+'T12:00:00');
+  for(let i=daysCount-1;i>=0;i--){
+    const d=new Date(base);
+    d.setDate(d.getDate()-i);
+    const k=fmtKey(d);
+    const w=S.days[k]?.weight;
+    if(w)list.push({date:k.slice(5),w:+w});
+  }
+  if(list.length<2)return '<small>צריך לפחות 2 שקילות בטווח הזמן שנבחר כדי להציג גרף מגמה.</small>';
+  const vals=list.map(x=>x.w);
+  const lo=Math.min(...vals),hi=Math.max(...vals),span=hi-lo||1;
+  const delta=(vals.at(-1)-vals[0]).toFixed(1);
+  const pts=list.map((x,i)=>{
+    const px=16+i*(308/(list.length-1));
+    const py=104-((x.w-lo)/span)*84;
+    return `${px.toFixed(1)},${py.toFixed(1)}`;
+  }).join(' ');
+  const sign=delta>0?'+':'';
+  return `
+    <div class="row" style="margin-bottom:6px">
+      <small>שינוי בטווח (${list.length} שקילות): <b style="color:${delta<=0?'#4ade80':'var(--y)'}">${sign}${delta} ק״ג</b></small>
+      <small>${vals[0].toFixed(1)} → ${vals.at(-1).toFixed(1)} ק״ג</small>
+    </div>
+    <svg class="big-chart" viewBox="0 0 340 120">
+      <line x1="12" y1="106" x2="328" y2="106" stroke="#2b2b2b" stroke-width="1"/>
+      <polyline fill="none" stroke="var(--y)" stroke-width="3" stroke-linejoin="round" points="${pts}"/>
+      <text x="16" y="118" fill="#9e9e9e" font-size="10">${list[0].date}</text>
+      <text x="324" y="118" fill="#9e9e9e" font-size="10" text-anchor="end">${list.at(-1).date}</text>
+    </svg>`;
+}
+
 
 const curKey=()=>selectedDate;
 const shiftDate=n=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+n);selectedDate=fmtKey(d);draft=null;editIdx=null;render()};
@@ -317,6 +533,14 @@ const views={
         <button class="btn-ghost" onclick="quickWeightPrompt()">+ שקילה</button>
       </div>
       ${S.coachInsight?`<div class="coach-out">${esc(S.coachInsight)}</div>`:''}
+    </div>
+
+    <h2>Insight · מגמת משקל</h2>
+    <div class="card">
+      <div class="range-tabs">
+        ${[7,14,30,90].map(n=>`<button class="${insightRange===n?'on':''}" onclick="insightRange=${n};render()">${n} ימים</button>`).join('')}
+      </div>
+      ${weightRangeChart(insightRange)}
     </div>
 
     <h2>תובנות ומגמות</h2>
@@ -460,15 +684,51 @@ const views={
 
   gym(){
     const d=day();
-    const presets=['לחיצת חזה משקולת','חתירה ביד אחת','סקוואט גובלט','לחיצת כתפיים','כפיפת מרפקים','פשיטת מרפקים','דדליפט רומני'];
+    const autoKey=detectWorkoutForDate(selectedDate);
+    const effKey=getEffectiveWorkoutKey();
+    const tpl=WORKOUT_TEMPLATES[effKey];
+    const allPresets=[
+      ...WORKOUT_TEMPLATES.A.exercises.map(x=>x.e),
+      ...WORKOUT_TEMPLATES.B.exercises.map(x=>x.e),
+      ...Object.values(S.days).flatMap(x=>x.sets.map(s=>s.e))
+    ];
     const totalVol=Math.round(d.sets.reduce((a,s)=>a+(+s.kg||0)*(+s.r||0),0));
     return `
     ${dateBar()}
-    <h2>אימון ותרגילים</h2>
+    <h2>תוכנית אימון (ללא AI)</h2>
+    <div class="card">
+      <div class="tpl-tabs">
+        <button class="${activeWorkoutTpl==='auto'?'on':''}" onclick="activeWorkoutTpl='auto';render()">אוטומטי (${autoKey})</button>
+        <button class="${activeWorkoutTpl==='A'?'on':''}" onclick="activeWorkoutTpl='A';render()">Workout A (א׳/ה׳)</button>
+        <button class="${activeWorkoutTpl==='B'?'on':''}" onclick="activeWorkoutTpl='B';render()">Workout B (ג׳/ו׳)</button>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <small>${tpl.title}</small>
+        <button class="pill btn-y" onclick="applyWorkoutTemplate(activeWorkoutTpl)">הוסף אימון מלא</button>
+      </div>
+      <div>
+        ${tpl.exercises.map((ex,idx)=>`
+          <div class="ex-row">
+            <div>
+              <b>${esc(ex.e)}</b>
+              <div class="ex-meta">${MUSCLE_LABELS[ex.muscle]||ex.muscle} · ${ex.sets}×${ex.reps} · RIR ${ex.rir}</div>
+            </div>
+            <button class="pill btn-ghost" onclick="addSingleTemplateExercise('${effKey}',${idx})">+ הוסף</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <h2>מפת שרירים באימון</h2>
+    <div class="card">
+      ${bodyHeatmapSvg(d.sets)}
+    </div>
+
+    <h2>הוספת סט ידני</h2>
     <div class="card">
       <div class="row" style="margin-bottom:6px"><small>נפח אימון כולל</small><b style="color:var(--y)">${totalVol} ק״ג</b></div>
       <input id="ex" placeholder="שם התרגיל" onchange="last()" list="exs">
-      <datalist id="exs">${[...new Set([...presets,...Object.values(S.days).flatMap(x=>x.sets.map(s=>s.e))])].map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
+      <datalist id="exs">${[...new Set(allPresets)].map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
       <small id="prev" style="display:block;min-height:18px;margin:2px 0"></small>
       <div class="row">
         <input id="kg" type="number" placeholder="ק״ג" value="12">
