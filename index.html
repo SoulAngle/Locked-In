@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=6" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=6">
+<link rel="icon" href="icon.svg?v=7" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=7">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
@@ -111,6 +111,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.8rem;margin:0 0 6px 6px}
 
 .coach-out{margin-top:10px;padding:12px;border-radius:12px;background:#111;border:1px solid rgba(250,204,21,.3);font-size:.85rem;line-height:1.55;white-space:pre-wrap}
+.api-status{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:.78rem;font-weight:700;margin-bottom:8px;border:1px solid var(--line)}
+.api-ok{background:rgba(74,222,128,.12);color:#4ade80;border-color:rgba(74,222,128,.35)}
+.api-off{background:rgba(248,113,113,.12);color:#f87171;border-color:rgba(248,113,113,.35)}
 
 /* Bottom nav: LTR English labels, NO highlighted box behind Dashboard */
 nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:auto;display:flex;align-items:center;background:#090909;border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom));z-index:20;direction:ltr}
@@ -124,7 +127,7 @@ nav .plus::after{display:none}
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=6" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="brand"><img src="icon.svg?v=7" alt="MacroSnap"><span>MacroSnap</span></div>
   <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
@@ -157,9 +160,22 @@ const DEFAULT_STATE={
   coachInsight:''
 };
 
-const rawStorage=localStorage.macrosnap||localStorage.fit||'null';
-let S=JSON.parse(rawStorage)||DEFAULT_STATE;
+function loadSavedState(){
+  const keys=['macrosnap','fit'];
+  for(const k of keys){
+    try{
+      const raw=localStorage.getItem(k);
+      if(!raw)continue;
+      const parsed=JSON.parse(raw);
+      if(parsed&&typeof parsed==='object'&&parsed.days&&parsed.goal)return parsed;
+    }catch{}
+  }
+  return null;
+}
+let S=loadSavedState()||JSON.parse(JSON.stringify(DEFAULT_STATE));
 S.goal={...DEFAULT_STATE.goal,...(S.goal||{})};
+const savedApi=(localStorage.getItem('macrosnap_api')||sessionStorage.getItem('macrosnap_api')||S.api||'').trim();
+if(savedApi&&!S.api)S.api=savedApi;
 let tabIdx=0,activeCat='breakfast',foodMode='photo',draft=null,editIdx=null,selectedDate=fmtKey(),timer=null,coachLoading=false;
 
 const curKey=()=>selectedDate;
@@ -167,7 +183,27 @@ const shiftDate=n=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDa
 const dateLabel=()=>{const t=fmtKey();if(selectedDate===t)return 'היום · '+selectedDate;const y=new Date();y.setDate(y.getDate()-1);if(selectedDate===fmtKey(y))return 'אתמול · '+selectedDate;return selectedDate};
 
 const day=(k=curKey())=>S.days[k]||(S.days[k]={meals:[],water:0,done:[],sets:[],steps:0,weight:0});
-const save=()=>{localStorage.macrosnap=JSON.stringify(S);localStorage.fit=localStorage.macrosnap};
+function persistApiKey(val){
+  const clean=String(val||'').trim();
+  S.api=clean;
+  try{
+    if(clean){
+      localStorage.setItem('macrosnap_api',clean);
+      sessionStorage.setItem('macrosnap_api',clean);
+    }else{
+      localStorage.removeItem('macrosnap_api');
+      sessionStorage.removeItem('macrosnap_api');
+    }
+  }catch{}
+}
+const save=()=>{
+  try{
+    const payload=JSON.stringify(S);
+    localStorage.setItem('macrosnap',payload);
+    localStorage.setItem('fit',payload);
+  }catch{}
+  persistApiKey(S.api);
+};
 const sum=(d,x)=>d.meals.reduce((a,m)=>a+(+m[x]||0),0);
 const ok=d=>d&&S.tasks.length>0&&d.done.filter(t=>S.tasks.includes(t)).length>=Math.ceil(S.tasks.length*.8);
 
@@ -473,10 +509,18 @@ const views={
     </div>
     <h2>חיבור AI (Gemini)</h2>
     <div class="card">
-      <small>Gemini API Key (נשמר רק במכשיר שלך, לא בקוד)</small>
-      <input type="password" placeholder="AIza..." value="${esc(S.api)}" onchange="S.api=this.value.trim();save()">
+      <div class="row" style="margin-bottom:4px">
+        <span id="apiBadge" class="api-status ${S.api?'api-ok':'api-off'}">${S.api?'● מפתח שמור במכשיר':'○ אין מפתח שמור'}</span>
+        <button class="pill btn-ghost" onclick="testApiKey()">בדוק חיבור API</button>
+      </div>
+      <small>Gemini API Key (נשמר אוטומטית ב-localStorage ובגיבוי מקומי)</small>
+      <div class="row">
+        <input id="apiKeyInput" type="password" placeholder="AIza..." value="${esc(S.api)}" oninput="persistApiKey(this.value);updateApiBadge()" onchange="persistApiKey(this.value);save();updateApiBadge()">
+        <button class="pill btn-ghost" onclick="toggleApiVisibility()">הצג</button>
+      </div>
       <small>מודל</small>
-      <input value="${esc(S.model)}" onchange="S.model=this.value.trim();save()">
+      <input value="${esc(S.model)}" oninput="S.model=this.value.trim()" onchange="S.model=this.value.trim();save()">
+      <small id="apiTestMsg" style="display:block;margin-top:6px"></small>
     </div>
     <h2>גיבוי ונתונים</h2>
     <div class="card row">
@@ -681,10 +725,37 @@ async function askCoach(){
   coachLoading=false;save();render();
 }
 
+function toggleApiVisibility(){
+  const inp=$('#apiKeyInput');
+  if(!inp)return;
+  inp.type=inp.type==='password'?'text':'password';
+}
+function updateApiBadge(){
+  const b=$('#apiBadge');
+  if(!b)return;
+  const has=!!(S.api&&S.api.trim());
+  b.className='api-status '+(has?'api-ok':'api-off');
+  b.textContent=has?'● מפתח שמור במכשיר':'○ אין מפתח שמור';
+}
+async function testApiKey(){
+  const el=$('#apiTestMsg');
+  persistApiKey($('#apiKeyInput')?.value||S.api);
+  save();
+  updateApiBadge();
+  if(!S.api){if(el)el.innerHTML='<span style="color:#f87171">הדבק קודם מפתח API.</span>';return;}
+  if(el)el.innerHTML='<span style="color:var(--y)">בודק חיבור מול Gemini...</span>';
+  try{
+    const txt=await callGemini([{text:'Reply with OK'}],false);
+    if(el)el.innerHTML=`<span style="color:#4ade80">החיבור עובד! תגובה: ${esc(txt.trim().slice(0,40))}</span>`;
+  }catch(e){
+    if(el)el.innerHTML=`<span style="color:#f87171">הבדיקה נכשלה: ${esc(e.message)}</span>`;
+  }
+}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,api:''},null,2)],{type:'application/json'}));a.download='macrosnap-'+fmtKey()+'.json';a.click()}
 async function restore(f){if(!f)return;try{const x=JSON.parse(await f.text());if(!x.days||!x.goal)throw 0;x.api=S.api;S=x;done()}catch{alert('קובץ לא תקין')}}
 
 window.addEventListener('resize',()=>positionPager(0,false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){persistApiKey($('#apiKeyInput')?.value||S.api);save();}});
 navigator.serviceWorker?.register('sw.js');
 render();
 </script>
