@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14163a">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<title>FitMe</title>
+<style>
+:root{--bg:#14163a;--card:#22255c;--ink:#f3f2ff;--dim:#a9a8d6;--p:#ff6b7a;--c:#ffc145;--f:#a78bfa;--w:#3ec6ff;--ok:#4fe0b0}
+*{box-sizing:border-box;margin:0;font-family:Rubik,system-ui,sans-serif}
+body{background:var(--bg);color:var(--ink);padding:calc(16px + env(safe-area-inset-top)) 14px 100px;max-width:520px;margin:auto}
+h2{font-size:1.1rem;margin:18px 0 8px}
+.card{background:var(--card);border-radius:20px;padding:14px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+small{color:var(--dim)}
+button,input{font-size:1rem;border:0;border-radius:12px;padding:11px;color:var(--ink);background:#343884;min-width:0}
+button{font-weight:600;transition:transform .12s}
+button:active{transform:scale(.93)}
+.main{background:var(--p);color:#22081a}
+input{width:100%;margin:4px 0}
+.ring{display:block;margin:auto;width:230px}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.done{text-decoration:line-through;color:var(--ok)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none}
+nav .on{background:#343884}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const key=(d=new Date())=>d.toLocaleDateString('en-CA');
+let S=JSON.parse(localStorage.fit||'null')||{goal:{k:2400,p:150,c:270,f:70,w:3000},
+ tasks:['אימון','10,000 צעדים','חלבון','מים','שינה 7+ שעות'],days:{},api:'',model:'gemini-flash-latest'};
+let tab='home',draft=null,timer;
+const day=(k=key())=>S.days[k]||(S.days[k]={meals:[],water:0,done:[],sets:[],steps:0,weight:0});
+const save=()=>localStorage.fit=JSON.stringify(S);
+const sum=(d,x)=>d.meals.reduce((a,m)=>a+(+m[x]||0),0);
+const ok=d=>d&&d.done.filter(t=>S.tasks.includes(t)).length>=S.tasks.length*.8;
+function streak(){let n=0,d=new Date();if(!ok(S.days[key(d)]))d.setDate(d.getDate()-1);
+ while(ok(S.days[key(d)])){n++;d.setDate(d.getDate()-1)}return n}
+function tdee(){
+ const l=Object.entries(S.days).sort().slice(-28);
+ const w=l.filter(e=>e[1].weight),e=l.filter(e=>e[0]<key()&&e[1].meals.length);
+ if(w.length<2||e.length<10)return 'צריך 10 ימי אוכל ו-2 שקילות';
+ const span=(new Date(w.at(-1)[0])-new Date(w[0][0]))/864e5;
+ if(span<10)return 'צריך שקילות בהפרש של 10 ימים';
+ const intake=e.reduce((a,x)=>a+sum(x[1],'k'),0)/e.length;
+ return Math.round(intake-(w.at(-1)[1].weight-w[0][1].weight)*7700/span)+' קק״ל ביום (הערכה)';
+}
+const ring=(r,col,v,g)=>{const len=2*Math.PI*r;return `<circle cx="100" cy="100" r="${r}" stroke="${col}" opacity=".18"/><circle class="arc" cx="100" cy="100" r="${r}" stroke="${col}" stroke-dasharray="${len}" stroke-dashoffset="${len}" data-to="${len*(1-Math.min(v/g,1))}"/>`};
+const recents=()=>[...new Map(Object.values(S.days).flatMap(x=>x.meals).map(x=>[x.n,x])).values()].slice(-6);
+
+const views={
+home(){const d=day(),g=S.goal,v=x=>Math.round(sum(d,x));
+ return `<div class="row"><h2>היום</h2><b>🔥 ${streak()} ימים</b></div>
+ <div class="card"><svg class="ring" viewBox="0 0 200 200">${ring(90,'#4fe0b0',v('k'),g.k)}${ring(77,'#ff6b7a',v('p'),g.p)}${ring(64,'#ffc145',v('c'),g.c)}${ring(51,'#a78bfa',v('f'),g.f)}
+ <text x="100" y="102" text-anchor="middle" fill="#fff" font-size="28" font-weight="800">${g.k-v('k')}</text><text x="100" y="120" text-anchor="middle" fill="#a9a8d6" font-size="11">קק״ל נשארו</text></svg>
+ <div class="row"><b style="color:var(--p)">חלבון ${v('p')}/${g.p}</b><b style="color:var(--c)">פחמ׳ ${v('c')}/${g.c}</b><b style="color:var(--f)">שומן ${v('f')}/${g.f}</b></div></div>
+ <div class="card"><div class="row"><b style="color:var(--w)">💧 ${d.water}/${g.w} מ״ל</b><span><button onclick="water(250)">+250</button> <button onclick="water(500)">+500</button> <button onclick="water(-250)">−</button></span></div></div>
+ <h2>צ׳קליסט</h2><div class="card">${S.tasks.map((t,i)=>`<p onclick="toggle(${i})" style="padding:9px 0" class="${d.done.includes(t)?'done':''}">${d.done.includes(t)?'✅':'⬜'} ${esc(t)}</p>`).join('')}</div>
+ <div class="card">👟 צעדים<input type="number" value="${d.steps||''}" onchange="setv('steps',this.value)">⚖️ משקל (ק״ג)<input type="number" step="0.1" value="${d.weight||''}" onchange="setv('weight',this.value)"><small>TDEE: ${tdee()}</small></div>`},
+food(){const d=day(),m=draft||{};
+ return `<h2>ארוחה חדשה</h2><div class="card">
+ <label class="main" style="display:block;text-align:center;padding:14px;border-radius:12px">📷 צלם ארוחה<input type="file" accept="image/*" capture="environment" hidden onchange="scan(this.files[0])"></label>
+ <p id="msg"><small>${esc(m.note||'')}</small></p>
+ ${[['n','שם'],['k','קלוריות'],['p','חלבון (ג׳)'],['c','פחמימות (ג׳)'],['f','שומן (ג׳)']].map(([x,l])=>`<input id="i_${x}" placeholder="${l}" ${x=='n'?'':'type="number"'} value="${esc(m[x]??'')}">`).join('')}
+ <button class="main" onclick="addMeal()">הוסף ארוחה</button></div>
+ <div>${recents().map((r,i)=>`<button onclick="again(${i})">+ ${esc(r.n)}</button> `).join('')}</div>
+ <h2>הארוחות של היום</h2>${d.meals.map((x,i)=>`<div class="card row"><span><b>${esc(x.n)}</b><br><small>${+x.k} קק״ל, חלבון ${+x.p}, פחמ׳ ${+x.c}, שומן ${+x.f}</small></span><button onclick="del('meals',${i})">✕</button></div>`).join('')||'<small>עוד אין ארוחות. צלם את הראשונה.</small>'}`},
+gym(){const d=day();
+ return `<h2>אימון</h2><div class="card"><input id="ex" placeholder="תרגיל" onchange="last()" list="exs"><datalist id="exs">${[...new Set(Object.values(S.days).flatMap(x=>x.sets.map(s=>s.e)))].map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
+ <small id="prev"></small><div class="row"><input id="kg" type="number" placeholder="ק״ג"><input id="reps" type="number" placeholder="חזרות"><input id="rir" type="number" placeholder="RIR"></div>
+ <button class="main" onclick="addSet()">שמור סט</button> <button onclick="rest(120)">⏱️ <span id="t">מנוחה</span></button></div>
+ ${d.sets.map((s,i)=>`<div class="card row"><span><b>${esc(s.e)}</b> ${+s.kg}×${+s.r} <small>RIR ${+s.rir}</small></span><button onclick="del('sets',${i})">✕</button></div>`).join('')}`},
+set(){const f=(l,x)=>`${l}<input type="number" value="${+S.goal[x]}" onchange="S.goal.${x}=+this.value;save()">`;
+ return `<h2>יעדים</h2><div class="card">${f('קלוריות','k')}${f('חלבון','p')}${f('פחמימות','c')}${f('שומן','f')}${f('מים (מ״ל)','w')}
+ צ׳קליסט (מופרד בנקודה-פסיק ;)<input value="${esc(S.tasks.join('; '))}" onchange="S.tasks=this.value.split(';').map(s=>s.trim()).filter(Boolean);save()"></div>
+ <h2>AI</h2><div class="card">Gemini API key<input type="password" value="${esc(S.api)}" onchange="S.api=this.value.trim();save()">מודל<input value="${esc(S.model)}" onchange="S.model=this.value.trim();save()"></div>
+ <h2>גיבוי</h2><div class="card"><button onclick="backup()">ייצוא</button> ייבוא<input type="file" accept=".json" onchange="restore(this.files[0])"></div>`}
+};
+function render(){
+ $('#app').innerHTML=views[tab]();
+ $('#nav').innerHTML=[['home','🏠 היום'],['food','🍽️ אוכל'],['gym','🏋️ אימון'],['set','⚙️ הגדרות']].map(([t,l])=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';render()">${l}</button>`).join('');
+ requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.arc').forEach(a=>a.style.strokeDashoffset=a.dataset.to)));
+}
+const done=()=>{save();render();navigator.vibrate?.(15)};
+function water(n){const d=day();d.water=Math.max(0,d.water+n);done()}
+function toggle(i){const d=day(),t=S.tasks[i];d.done=d.done.includes(t)?d.done.filter(x=>x!=t):[...d.done,t];done()}
+function setv(k,v){day()[k]=+v;done()}
+function del(k,i){day()[k].splice(i,1);done()}
+function addMeal(){const m={};for(const x of 'nkpcf')m[x]=x=='n'?$('#i_n').value||'ארוחה':+$('#i_'+x).value||0;day().meals.push(m);draft=null;done()}
+function again(i){day().meals.push({...recents()[i]});done()}
+function addSet(){const e=$('#ex').value.trim();if(!e)return;day().sets.push({e,kg:+$('#kg').value,r:+$('#reps').value,rir:+$('#rir').value});done()}
+function last(){const e=$('#ex').value;const h=Object.entries(S.days).sort().reverse().find(([k,d])=>k<key()&&d.sets.some(s=>s.e==e));
+ $('#prev').textContent=h?'פעם קודמת: '+h[1].sets.filter(s=>s.e==e).map(s=>s.kg+'×'+s.r).join(', '):''}
+function rest(s){clearInterval(timer);const end=Date.now()+s*1000;timer=setInterval(()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1000));if($('#t'))$('#t').textContent=l;if(!l){clearInterval(timer);navigator.vibrate?.([300,100,300])}},250)}
+async function scan(file){
+ if(!file)return;
+ if(!S.api){$('#msg').textContent='הוסף API key בהגדרות';return}
+ $('#msg').textContent='מנתח את התמונה...';
+ try{
+  const img=await createImageBitmap(file),r=Math.min(1,1024/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');cv.width=img.width*r;cv.height=img.height*r;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.api},
+   body:JSON.stringify({contents:[{parts:[{text:'Estimate this meal. Return JSON only: {"n":"Hebrew name","k":kcal,"p":protein_g,"c":carbs_g,"f":fat_g,"note":"Hebrew: assumed portions and confidence"}. Numbers for the whole visible portion.'},{inline_data:{mime_type:'image/jpeg',data:cv.toDataURL('image/jpeg',.8).split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json'}})});
+  const j=await res.json();if(!res.ok)throw Error(j.error?.message);
+  draft=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join(''));render();
+ }catch(e){$('#msg').textContent='הניתוח נכשל: '+e.message}
+}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,api:''})]));a.download='fitme-'+key()+'.json';a.click()}
+async function restore(f){try{const x=JSON.parse(await f.text());if(!x.days||!x.goal)throw 0;x.api=S.api;S=x;done()}catch{alert('קובץ לא תקין')}}
+navigator.serviceWorker?.register('sw.js');
+render();
+</script>
+</body>
+</html>
