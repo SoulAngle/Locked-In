@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=9" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=9">
+<link rel="icon" href="icon.svg?v=10" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=10">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
@@ -127,7 +127,7 @@ nav .plus::after{display:none}
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=9" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="brand"><img src="icon.svg?v=10" alt="MacroSnap"><span>MacroSnap</span></div>
   <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
@@ -156,7 +156,7 @@ const DEFAULT_STATE={
   tasks:['אימון (משקולת 12 ק״ג)','10,000 צעדים','יעד חלבון','שתיית מים','שינה 7+ שעות'],
   days:{},
   api:'',
-  model:'gemini-2.5-flash',
+  model:'gemini-3.5-flash-lite',
   coachInsight:''
 };
 
@@ -176,7 +176,7 @@ let S=loadSavedState()||JSON.parse(JSON.stringify(DEFAULT_STATE));
 S.goal={...DEFAULT_STATE.goal,...(S.goal||{})};
 const savedApi=(localStorage.getItem('macrosnap_api')||sessionStorage.getItem('macrosnap_api')||S.api||'').trim();
 if(savedApi&&!S.api)S.api=savedApi;
-if(!S.model||S.model==='gemini-flash-latest')S.model='gemini-2.5-flash';
+if(!S.model||S.model==='gemini-flash-latest'||S.model==='gemini-2.5-flash')S.model='gemini-3.5-flash-lite';
 let tabIdx=0,activeCat='breakfast',foodMode='photo',draft=null,editIdx=null,selectedDate=fmtKey(),timer=null,coachLoading=false;
 
 const curKey=()=>selectedDate;
@@ -668,7 +668,7 @@ Rules:
 Return ONLY valid JSON: {"n":"string","k":number,"p":number,"c":number,"f":number,"fib":number,"sat":number,"sug":number,"note":"string"}`;
 
 async function callGemini(parts,isJson=true){
-  const model=(S.model||'gemini-2.5-flash').trim()||'gemini-2.5-flash';
+  const model=(S.model||'gemini-3.5-flash-lite').trim()||'gemini-3.5-flash-lite';
   const ctrl=new AbortController();
   const tid=setTimeout(()=>ctrl.abort(),12000);
   try{
