@@ -1,10 +1,10 @@
 {
-  "name": "FitMe",
-  "short_name": "FitMe",
+  "name": "MacroSnap",
+  "short_name": "MacroSnap",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f0f0f",
-  "theme_color": "#0f0f0f",
+  "background_color": "#0b0b0b",
+  "theme_color": "#0b0b0b",
   "icons": [
     {
       "src": "icon.svg",

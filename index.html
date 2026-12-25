@@ -3,82 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f0f0f">
+<meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>FitMe</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>MacroSnap</title>
 <style>
 :root{
-  --bg:#0f0f0f;
-  --card:#1a1a1a;
-  --card2:#242424;
-  --line:#2c2c2c;
+  --bg:#0b0b0b;
+  --card:#161616;
+  --card2:#212121;
+  --line:#2b2b2b;
   --ink:#f5f5f5;
   --dim:#9e9e9e;
   --y:#facc15;
-  --y-dim:rgba(250,204,21,.16);
+  --y2:#eab308;
+  --y-dim:rgba(250,204,21,.15);
   --p:#fb923c;
   --c:#4ade80;
   --f:#e879f9;
   --w:#e5e7eb;
-  --ok:#4ade80;
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;font-family:'DM Sans',Rubik,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--ink);padding:calc(14px + env(safe-area-inset-top)) 14px 104px;max-width:520px;margin:auto}
-h2{font-size:1.15rem;font-weight:700;margin:18px 2px 10px;display:flex;align-items:center;gap:6px}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.2rem}
-.brand img{width:32px;height:32px;border-radius:8px}
-.streak-pill{background:var(--y-dim);color:var(--y);padding:6px 12px;border-radius:999px;font-weight:700;font-size:.9rem;border:1px solid rgba(250,204,21,.3)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:10px;animation:fadeUp .28s cubic-bezier(.2,.8,.2,1)}
-@keyframes fadeUp{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+html,body{background:var(--bg);color:var(--ink);overflow-x:hidden}
+body{padding:calc(12px + env(safe-area-inset-top)) 14px 108px;max-width:520px;margin:auto}
+h2{font-size:1.12rem;font-weight:700;margin:18px 2px 10px;display:flex;align-items:center;gap:6px;letter-spacing:-.01em}
+
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding:4px 2px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.25rem}
+.brand img{width:34px;height:34px;border-radius:10px;border:1px solid rgba(250,204,21,.35)}
+.streak-pill{background:var(--y-dim);color:var(--y);padding:6px 12px;border-radius:999px;font-weight:700;font-size:.88rem;border:1px solid rgba(250,204,21,.35)}
+
+.viewport{position:relative;overflow:hidden;border-radius:18px;touch-action:pan-y}
+.pager{display:flex;width:100%;transition:transform .34s cubic-bezier(.22,.82,.25,1);will-change:transform}
+.pager.dragging{transition:none}
+.page{flex:0 0 100%;width:100%;min-width:0}
+
+.card{background:linear-gradient(180deg,#191919 0%,#141414 100%);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:11px;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+.hero{border-color:rgba(250,204,21,.28);background:radial-gradient(circle at top left,rgba(250,204,21,.12),transparent 52%),linear-gradient(180deg,#1b1b1b 0%,#141414 100%)}
+.coach-card{border-color:rgba(250,204,21,.34);background:radial-gradient(circle at top right,rgba(250,204,21,.14),transparent 58%),linear-gradient(180deg,#1a1a1a 0%,#131313 100%)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid .card{display:flex;flex-direction:column;gap:8px;margin-bottom:0;min-width:0}
 .grid svg{width:100%;height:54px}
 .foot{border-top:1px solid var(--line);padding-top:8px;margin-top:auto;font-size:1.05rem;font-weight:700}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
 small{color:var(--dim);font-size:.82rem}
+
 button,input,select,textarea{font-size:.95rem;border:0;border-radius:12px;padding:11px 14px;color:var(--ink);background:var(--card2);min-width:0}
-button{font-weight:600;cursor:pointer;transition:transform .12s,background .15s}
+button{font-weight:600;cursor:pointer;transition:transform .12s,background .15s,border-color .15s}
 button:active{transform:scale(.94)}
-.btn-y{background:var(--y);color:#111;font-weight:700}
+.btn-y{background:linear-gradient(180deg,#fde047 0%,#facc15 100%);color:#111;font-weight:700;box-shadow:0 4px 16px rgba(250,204,21,.22)}
 .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .pill{border-radius:999px;padding:7px 12px;font-size:.82rem}
-input,select,textarea{width:100%;margin:4px 0;border:1px solid var(--line)}
-textarea{resize:vertical;min-height:58px;line-height:1.4}
-.bar{position:relative;background:#2a2a2a;height:9px;border-radius:999px;overflow:hidden;margin:5px 0 11px}
+input,select,textarea{width:100%;margin:4px 0;border:1px solid var(--line);outline:none}
+input:focus,select:focus,textarea:focus{border-color:rgba(250,204,21,.65)}
+textarea{resize:vertical;min-height:60px;line-height:1.45}
+
+.mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.mode-tabs button{padding:9px 6px;font-size:.84rem;border-radius:11px;background:var(--card2);color:var(--dim)}
+.mode-tabs button.on{background:var(--y);color:#111;font-weight:700}
+
+.goal-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 12px}
+.goal-modes button{padding:9px 6px;font-size:.82rem;border-radius:11px;background:var(--card2);color:var(--dim);border:1px solid var(--line)}
+.goal-modes button.on{background:var(--y-dim);color:var(--y);border-color:rgba(250,204,21,.5);font-weight:700}
+
+.rec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#101010;border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
+.rec-cell{text-align:center}
+.rec-cell small{display:block;font-size:.72rem}
+.rec-cell b{font-size:1rem}
+
+.slider-wrap{margin:10px 0 14px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:8px;border-radius:999px;background:#2a2a2a;border:0;padding:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:999px;background:var(--y);border:3px solid #111;cursor:pointer}
+
+.bar{position:relative;background:#282828;height:9px;border-radius:999px;overflow:hidden;margin:5px 0 11px}
 .bar i{display:block;height:100%;width:0;border-radius:999px;transition:width .75s cubic-bezier(.2,.8,.2,1)}
 .dots{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;direction:ltr}
-.dots i{aspect-ratio:1;background:#2a2a2a;border-radius:3px}
-.task{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.dots i{aspect-ratio:1;background:#282828;border-radius:3px}
+
+.task{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .task:last-child{border-bottom:0}
 .task.done span{text-decoration:line-through;color:var(--dim)}
-.chk{width:22px;height:22px;border-radius:6px;border:2px solid #555;display:flex;align-items:center;justify-content:center;font-size:.8rem;transition:.15s}
+.chk{width:22px;height:22px;border-radius:7px;border:2px solid #555;display:flex;align-items:center;justify-content:center;font-size:.82rem;transition:.15s}
 .task.done .chk{background:var(--y);border-color:var(--y);color:#111;font-weight:700}
+
 .cat-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
-.cat-tabs button{padding:8px 4px;font-size:.82rem;border-radius:10px;background:var(--card2);color:var(--dim)}
+.cat-tabs button{padding:9px 4px;font-size:.82rem;border-radius:11px;background:var(--card2);color:var(--dim)}
 .cat-tabs button.on{background:var(--y);color:#111;font-weight:700}
 .meal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .meal-item{padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .macros-line{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--dim);margin-top:3px}
-.meal-note{font-size:.78rem;color:#c9c9c9;background:var(--card2);border-right:2px solid var(--y);padding:4px 8px;border-radius:6px;margin-top:5px}
-.tag{background:var(--card2);padding:2px 7px;border-radius:6px}
-.tip-box{background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.28);border-radius:12px;padding:10px 12px;margin:6px 0 8px;font-size:.8rem;line-height:1.5;color:#e5e5e5}
+.meal-note{font-size:.78rem;color:#d4d4d4;background:var(--card2);border-right:2px solid var(--y);padding:5px 9px;border-radius:7px;margin-top:5px}
+.tag{background:var(--card2);padding:3px 8px;border-radius:7px;border:1px solid var(--line)}
+.tip-box{background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.28);border-radius:13px;padding:10px 12px;margin:6px 0 8px;font-size:.8rem;line-height:1.5;color:#e5e5e5}
 .tip-box summary{cursor:pointer;color:var(--y);font-weight:700;list-style:none}
 .tip-box ul{margin:6px 16px 0 0;padding:0}
 .tip-box li{margin-bottom:3px}
-nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:auto;display:flex;align-items:center;background:rgba(20,20,20,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom))}
-nav button{flex:1;background:none;color:var(--dim);font-size:.72rem;padding:6px 0;border-radius:10px}
-nav .on{color:var(--y)}
-nav .plus{flex:0 0 54px;height:54px;border-radius:999px;background:var(--y);color:#111;font-size:1.9rem;font-weight:700;padding:0;margin-top:-18px;box-shadow:0 6px 20px rgba(250,204,21,.35)}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.8rem;margin:0 0 6px 6px}
+
+.sample-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.sample-card{position:relative;border-radius:13px;overflow:hidden;border:1px solid var(--line);background:#121212;cursor:pointer;text-align:right;padding:0}
+.sample-card img{width:100%;height:96px;object-fit:cover;display:block}
+.sample-card span{position:absolute;bottom:0;left:0;right:0;padding:7px 9px;background:linear-gradient(transparent,rgba(0,0,0,.88));font-size:.8rem;font-weight:700;color:var(--y)}
+
+.coach-out{margin-top:10px;padding:12px;border-radius:12px;background:#111;border:1px solid rgba(250,204,21,.3);font-size:.86rem;line-height:1.55;white-space:pre-wrap}
+
+nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:auto;display:flex;align-items:center;background:rgba(16,16,16,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom));z-index:20}
+nav button{flex:1;background:none;color:var(--dim);font-size:.72rem;padding:6px 0;border-radius:11px;position:relative}
+nav .on{color:var(--y)}
+nav .on::after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:999px;background:var(--y)}
+nav .plus{flex:0 0 54px;height:54px;border-radius:999px;background:linear-gradient(180deg,#fde047 0%,#facc15 100%);color:#111;font-size:1.95rem;font-weight:700;padding:0;margin-top:-18px;box-shadow:0 8px 22px rgba(250,204,21,.34)}
+nav .plus::after{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<div class="top">
+  <div class="brand"><img src="icon.svg" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
+</div>
+
+<div class="viewport" id="viewport">
+  <div class="pager" id="pager">
+    <section class="page" id="page-home"></section>
+    <section class="page" id="page-food"></section>
+    <section class="page" id="page-gym"></section>
+    <section class="page" id="page-set"></section>
+  </div>
+</div>
+
 <nav id="nav"></nav>
 
 <script>
@@ -87,19 +141,25 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>=0?Math.round(n*10)/10:0};
 const key=(d=new Date())=>d.toLocaleDateString('en-CA');
 const CATS={breakfast:'בוקר',lunch:'צהריים',dinner:'ערב',snacks:'חטיפים'};
+const MODES={cut:'חיטוב',maintain:'תחזוקה',lean_bulk:'עלייה נקייה'};
+const TABS=['home','food','gym','set'];
+
 const DEFAULT_STATE={
-  goal:{k:2200,p:160,c:220,f:70,w:3000,steps:10000},
+  goal:{k:2200,p:160,c:220,f:70,w:3000,steps:10000,mode:'cut',weeklyRate:-0.45,baseTdee:2650},
   tasks:['אימון (משקולת 12 ק״ג)','10,000 צעדים','יעד חלבון','שתיית מים','שינה 7+ שעות'],
   days:{},
   api:'',
-  model:'gemini-2.5-flash'
+  model:'gemini-2.5-flash',
+  coachInsight:''
 };
-let S=JSON.parse(localStorage.fit||'null')||DEFAULT_STATE;
-if(!S.goal.steps)S.goal.steps=10000;
-let tab='home',activeCat='breakfast',draft=null,timer=null;
+
+const rawStorage=localStorage.macrosnap||localStorage.fit||'null';
+let S=JSON.parse(rawStorage)||DEFAULT_STATE;
+S.goal={...DEFAULT_STATE.goal,...(S.goal||{})};
+let tabIdx=0,activeCat='breakfast',foodMode='photo',draft=null,timer=null,coachLoading=false;
 
 const day=(k=key())=>S.days[k]||(S.days[k]={meals:[],water:0,done:[],sets:[],steps:0,weight:0});
-const save=()=>localStorage.fit=JSON.stringify(S);
+const save=()=>{localStorage.macrosnap=JSON.stringify(S);localStorage.fit=localStorage.macrosnap};
 const sum=(d,x)=>d.meals.reduce((a,m)=>a+(+m[x]||0),0);
 const ok=d=>d&&S.tasks.length>0&&d.done.filter(t=>S.tasks.includes(t)).length>=Math.ceil(S.tasks.length*.8);
 
@@ -110,14 +170,48 @@ function streak(){
   return n;
 }
 
-function tdee(){
+function calcAdaptiveTdee(){
   const l=Object.entries(S.days).sort().slice(-28);
   const w=l.filter(e=>e[1].weight),e=l.filter(e=>e[0]<key()&&e[1].meals.length);
-  if(w.length<2||e.length<7)return 'צריך 7 ימי אוכל ו-2 שקילות';
-  const span=(new Date(w.at(-1)[0])-new Date(w[0][0]))/864e5;
-  if(span<7)return 'צריך שקילות בהפרש 7+ ימים';
+  if(w.length<2||e.length<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'צריך 3+ ימי תזונה ו-2+ שקילות'};
+  const span=Math.max(1,(new Date(w.at(-1)[0])-new Date(w[0][0]))/864e5);
+  if(span<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'צריך הפרש שקילות גדול יותר'};
   const intake=e.reduce((a,x)=>a+sum(x[1],'k'),0)/e.length;
-  return Math.round(intake-(w.at(-1)[1].weight-w[0][1].weight)*7700/span)+' קק״ל/יום';
+  const est=Math.round(intake-(w.at(-1)[1].weight-w[0][1].weight)*7700/span);
+  const clamped=Math.max(1400,Math.min(4800,est));
+  return {value:clamped,calibrated:true,reason:'מכויל לפי מגמת משקל ותזונה'};
+}
+
+function recommendedTargets(){
+  const tdee=calcAdaptiveTdee().value;
+  const rate=Number(S.goal.weeklyRate)||0;
+  const deltaKcal=(rate*7700)/7;
+  const k=Math.max(1300,Math.round(tdee+deltaKcal));
+  const trendW=trend().at(-1)||108;
+  const p=Math.max(120,Math.round(trendW*1.6));
+  const f=Math.max(45,Math.round((k*0.27)/9));
+  const c=Math.max(50,Math.round((k-(p*4+f*9))/4));
+  return {k,p,c,f,tdee};
+}
+
+function applyRecommendedGoals(){
+  const r=recommendedTargets();
+  S.goal.baseTdee=r.tdee;
+  S.goal.k=r.k;
+  S.goal.p=r.p;
+  S.goal.c=r.c;
+  S.goal.f=r.f;
+  done();
+}
+
+function setGoalMode(mode){
+  S.goal.mode=mode;
+  if(mode==='cut')S.goal.weeklyRate=-0.45;
+  else if(mode==='maintain')S.goal.weeklyRate=0;
+  else S.goal.weeklyRate=0.25;
+  const r=recommendedTargets();
+  S.goal.k=r.k;S.goal.p=r.p;S.goal.c=r.c;S.goal.f=r.f;
+  done();
 }
 
 const past=n=>[...Array(n)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(n-1-i));return S.days[key(d)]});
@@ -127,7 +221,7 @@ const trend=()=>{let t;return Object.entries(S.days).sort().filter(e=>e[1].weigh
 function spark(a,col){
   if(a.length<2)return '<small>הוסף עוד נתונים</small>';
   const lo=Math.min(...a),r=Math.max(...a)-lo||1,pt=a.map((v,i)=>[6+i*148/(a.length-1),46-(v-lo)/r*38]);
-  return `<svg viewBox="0 0 160 54"><polyline fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" points="${pt.join(' ')}"/>${pt.slice(-7).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#1a1a1a" stroke="${col}" stroke-width="2"/>`).join('')}</svg>`;
+  return `<svg viewBox="0 0 160 54"><polyline fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" points="${pt.join(' ')}"/>${pt.slice(-7).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#161616" stroke="${col}" stroke-width="2"/>`).join('')}</svg>`;
 }
 
 function macrosChart(){
@@ -143,21 +237,41 @@ const dots=(test,col)=>`<div class="dots">${past(30).map(d=>`<i style="${d&&test
 const bar=(l,v,g,col)=>`<div class="row"><span>${l}</span><small>${Math.round(v)} / ${g}</small></div><div class="bar"><i class="arc" style="background:${col}" data-to="${Math.min(v/(g||1)*100,100)}%"></i></div>`;
 const card=(title,sub,body,foot='')=>`<div class="card"><div><b>${title}</b><br><small>${sub}</small></div>${body}${foot?`<div class="foot">${foot}</div>`:''}</div>`;
 
+function sampleSvgDataUrl(label, accent){
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+    <rect width="480" height="320" fill="#141414"/>
+    <circle cx="240" cy="160" r="118" fill="#202020" stroke="${accent}" stroke-width="4"/>
+    <circle cx="195" cy="135" r="26" fill="#facc15"/>
+    <circle cx="275" cy="145" r="32" fill="#fb923c"/>
+    <rect x="150" y="180" width="180" height="34" rx="14" fill="#d97706"/>
+    <text x="240" y="294" text-anchor="middle" fill="#f5f5f5" font-size="22" font-family="Rubik,sans-serif">${label}</text>
+  </svg>`;
+  return 'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));
+}
+
+function quickSample(type){
+  if(type==='breakfast'){
+    draft={n:'בוקר חלבוני (2 ביצים, קוטג׳, לחם)',k:540,p:42,c:38,f:22,fib:6,sat:7,sug:3,note:'דוגמה מהירה לכיול · ודאות: גבוהה',hint:'בוקר חלבוני'};
+  }else{
+    draft={n:'סלמון, קינואה ואבוקדו',k:680,p:46,c:52,f:30,fib:9,sat:5,sug:2,note:'דוגמה מהירה לכיול · ודאות: גבוהה',hint:'סלמון וקינואה'};
+  }
+  foodMode='manual';
+  render();
+}
+
 const views={
   home(){
-    const d=day(),g=S.goal,v=x=>Math.round(sum(d,x)),t=trend();
-    const kc=past(7).filter(x=>x&&x.meals.length).map(x=>sum(x,'k'));
+    const d=day(),g=S.goal,v=x=>Math.round(sum(d,x)),t=trend(),td=calcAdaptiveTdee(),rec=recommendedTargets();
     const rem=g.k-v('k');
-    return `
-    <div class="top">
-      <div class="brand"><img src="icon.svg" alt="FitMe"><span>FitMe</span></div>
-      <div class="streak-pill">🔥 ${streak()} ימים</div>
-    </div>
+    const kc=past(7).filter(x=>x&&x.meals.length).map(x=>sum(x,'k'));
+    const loggedDays=Object.values(S.days).filter(x=>x.meals.length).length;
+    const weighDays=Object.values(S.days).filter(x=>x.weight).length;
 
-    <div class="card">
-      <div class="row" style="margin-bottom:8px">
-        <b style="font-size:1.1rem">יעד יומי</b>
-        <span style="color:${rem>=0?'var(--y)':'#f87171'};font-weight:700">${rem>=0?'נשארו '+rem:'עברת ב-'+(rem*-1)} קק״ל</span>
+    return `
+    <div class="card hero">
+      <div class="row" style="margin-bottom:10px">
+        <div><small>יעד קלורי יומי (${MODES[g.mode]||'חיטוב'})</small><div style="font-size:1.55rem;font-weight:700;color:var(--y)">${v('k')} <small style="font-size:.95rem">/ ${g.k}</small></div></div>
+        <span style="background:var(--card2);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:${rem>=0?'var(--y)':'#f87171'};font-weight:700;font-size:.85rem">${rem>=0?'נשארו '+rem:'עברת ב-'+(rem*-1)}</span>
       </div>
       ${bar('קלוריות',v('k'),g.k,'var(--y)')}
       ${bar('חלבון (ג׳)',v('p'),g.p,'var(--p)')}
@@ -170,12 +284,30 @@ const views={
       </div>
     </div>
 
+    <div class="card coach-card">
+      <div class="row" style="margin-bottom:6px">
+        <div><b>🎯 מאמן וכיול חכם</b><br><small>${weighDays>=2&&loggedDays>=3?'מכויל אוטומטית מהיומן שלך':'הוסף שקילות וארוחות לכיול מלא'}</small></div>
+        <button class="pill btn-y" onclick="applyRecommendedGoals()">החל המלצה</button>
+      </div>
+      <div class="rec-grid">
+        <div class="rec-cell"><small>מומלץ</small><b style="color:var(--y)">${rec.k}</b></div>
+        <div class="rec-cell"><small>חלבון</small><b style="color:var(--p)">${rec.p}ג׳</b></div>
+        <div class="rec-cell"><small>פחמימות</small><b style="color:var(--c)">${rec.c}ג׳</b></div>
+        <div class="rec-cell"><small>שומן</small><b style="color:var(--f)">${rec.f}ג׳</b></div>
+      </div>
+      <div class="row">
+        <button class="btn-ghost" style="flex:1" onclick="askCoach()">${coachLoading?'מנתח...':'✨ תובנת מאמן Gemini'}</button>
+        <button class="btn-ghost" onclick="quickWeightPrompt()">+ שקילה</button>
+      </div>
+      ${S.coachInsight?`<div class="coach-out">${esc(S.coachInsight)}</div>`:''}
+    </div>
+
     <h2>תובנות ומגמות</h2>
     <div class="grid">
-      ${card('קלוריות','7 ימים אחרונים',spark(kc,'var(--y)'),`${v('k')} <small>היום</small>`)}
-      ${card('מגמת משקל','30 שקילות',spark(t,'var(--c)'),t.length?`${t.at(-1).toFixed(1)} <small>ק״ג</small>`:'—')}
+      ${card('TDEE מכויל',td.reason,spark(kc,'var(--y)'),`${td.value} <small>קק״ל</small>`)}
+      ${card('משקל מגמה (EMA)','30 שקילות',spark(t,'var(--c)'),t.length?`${t.at(-1).toFixed(1)} <small>ק״ג</small>`:'אין שקילות')}
       ${card('מאקרו','חלוקה שבועית',macrosChart(),`${v('p')}P · ${v('c')}C · ${v('f')}F`)}
-      ${card('TDEE','הוצאה מוערכת',`<small style="margin:6px 0">${tdee()}</small>`)}
+      ${card('קצב שבועי','יעד שינוי',`<small style="margin:6px 0">${g.weeklyRate>0?'+':''}${g.weeklyRate} ק״ג/שבוע</small>`)}
     </div>
 
     <h2>מים וצעדים</h2>
@@ -191,7 +323,7 @@ const views={
       <div class="bar" style="margin-top:10px"><i class="arc" style="background:#e5e7eb" data-to="${Math.min(d.water/(g.w||1)*100,100)}%"></i></div>
       <div class="row" style="margin-top:10px">
         <div style="flex:1"><small>👟 צעדים (יעד ${g.steps})</small><input type="number" value="${d.steps||''}" placeholder="0" onchange="setv('steps',this.value)"></div>
-        <div style="flex:1"><small>⚖️ משקל היום (ק״ג)</small><input type="number" step="0.1" value="${d.weight||''}" placeholder="108.0" onchange="setv('weight',this.value)"></div>
+        <div style="flex:1"><small>⚖️ משקל היום (ק״ג)</small><input id="weightInput" type="number" step="0.1" value="${d.weight||''}" placeholder="108.0" onchange="setv('weight',this.value)"></div>
       </div>
     </div>
 
@@ -216,8 +348,14 @@ const views={
     });
 
     return `
-    <h2>הוספת ארוחה</h2>
+    <h2>זיהוי תזונתי חכם</h2>
     <div class="card">
+      <div class="mode-tabs">
+        <button class="${foodMode=='photo'?'on':''}" onclick="foodMode='photo';render()">📷 צילום AI</button>
+        <button class="${foodMode=='text'?'on':''}" onclick="foodMode='text';render()">✨ תיאור AI</button>
+        <button class="${foodMode=='manual'?'on':''}" onclick="foodMode='manual';render()">✍️ ידני</button>
+      </div>
+
       <div class="cat-tabs">
         ${Object.entries(CATS).map(([id,label])=>`<button class="${activeCat==id?'on':''}" onclick="activeCat='${id}';render()">${label}</button>`).join('')}
       </div>
@@ -225,20 +363,36 @@ const views={
       <details class="tip-box">
         <summary>💡 טיפים לצילום מדויק בלי טעויות (לחץ לפתיחה)</summary>
         <ul>
-          <li><b>זווית וייחוס:</b> צלם מלמעלה בזווית של ~45° ליד צלחת, כף או כוס כדי שה-AI יבין גודל מנה.</li>
-          <li><b>תאורה טובה:</b> הימנע מצללים חזקים כדי שניתן יהיה להבחין ברטבים ובשכבות.</li>
-          <li><b>מה שהמצלמה לא רואה:</b> פרט בתיבת ההערה שמן טיגון, חמאה, מיונז, רטבים או משקל מדויק בגרמים.</li>
-          <li><b>בדיקה מהירה:</b> אחרי הניתוח בדוק חלבון וקלוריות לפני השמירה ותקן אם צריך.</li>
+          <li><b>זווית וייחוס:</b> צלם מלמעלה בזווית של ~45° ליד צלחת, כף או כוס.</li>
+          <li><b>תאורה:</b> הימנע מצללים חזקים כדי לזהות רטבים ושכבות.</li>
+          <li><b>מה שהמצלמה לא רואה:</b> ציין שמן טיגון, חמאה, מיונז או משקל בגרמים.</li>
+          <li><b>בדיקה מהירה:</b> בדוק חלבון וקלוריות לפני השמירה.</li>
         </ul>
       </details>
 
-      <small>הערות לארוחה לדיוק מרבי (לפני צילום + נשמר עם הארוחה):</small>
-      <textarea id="hint" placeholder="לדוגמה: 2 חצאי בגט, 2 ביצים עם כפית שמן, כף מיונז רגיל / חצי מנה...">${esc(m.hint||'')}</textarea>
+      <small>הערת דיוק / תיאור ארוחה (נשמר גם עם הארוחה):</small>
+      <textarea id="hint" placeholder="${foodMode=='text'?'תאר את הארוחה והכמויות, למשל: 2 חצאי בגט עם חביתה וכף מיונז...':'לדוגמה: 2 חצאי בגט, 2 ביצים עם כפית שמן, כף מיונז רגיל...'}">${esc(m.hint||'')}</textarea>
 
-      <label class="btn-y" style="display:block;text-align:center;padding:13px;border-radius:12px;margin:6px 0;cursor:pointer">
-        📷 צלם ארוחה לניתוח AI (${CATS[activeCat]})
-        <input type="file" accept="image/*" capture="environment" hidden onchange="scan(this.files[0])">
-      </label>
+      ${foodMode=='photo'?`
+        <div class="row" style="margin:6px 0">
+          <label class="btn-y" style="flex:1;text-align:center;padding:13px;border-radius:12px;cursor:pointer">
+            📷 צלם עכשיו
+            <input type="file" accept="image/*" capture="environment" hidden onchange="scan(this.files[0])">
+          </label>
+          <label class="btn-ghost" style="flex:1;text-align:center;padding:13px;border-radius:12px;cursor:pointer">
+            🖼️ מהגלריה
+            <input type="file" accept="image/*" hidden onchange="scan(this.files[0])">
+          </label>
+        </div>
+        <small style="display:block;margin-top:6px">או נסה זיהוי מהיר לדוגמה:</small>
+        <div class="sample-grid">
+          <button class="sample-card" onclick="quickSample('breakfast')"><img src="${sampleSvgDataUrl('בוקר חלבוני','#4ade80')}" alt=""><span>✨ בוקר חלבוני</span></button>
+          <button class="sample-card" onclick="quickSample('salmon')"><img src="${sampleSvgDataUrl('סלמון וקינואה','#facc15')}" alt=""><span>✨ סלמון וקינואה</span></button>
+        </div>
+      `:foodMode=='text'?`
+        <button class="btn-y" style="width:100%;margin:6px 0" onclick="scanText()">✨ נתח תיאור עם Gemini</button>
+      `:''}
+
       <p id="msg" style="margin:6px 0"><small>${esc(m.note||'')}</small></p>
 
       <input id="i_n" placeholder="שם הארוחה" value="${esc(m.n||'')}">
@@ -265,7 +419,7 @@ const views={
       return `<div class="card">
         <div class="meal-head">
           <div><b>${label}</b> <small>· ${kcal} קק״ל · ${prot}P</small></div>
-          <button class="pill btn-ghost" onclick="activeCat='${id}';window.scrollTo({top:0,behavior:'smooth'});render()">+ הוסף</button>
+          <button class="pill btn-ghost" onclick="activeCat='${id}';goTo(1);window.scrollTo({top:0,behavior:'smooth'})">+ הוסף</button>
         </div>
         ${items.length?items.map(x=>`
           <div class="meal-item">
@@ -308,15 +462,31 @@ const views={
   },
 
   set(){
-    const f=(l,x)=>`<small>${l}</small><input type="number" value="${+S.goal[x]}" onchange="S.goal.${x}=+this.value;save()">`;
+    const g=S.goal;
+    const f=(l,x)=>`<small>${l}</small><input type="number" value="${+g[x]}" onchange="S.goal.${x}=+this.value;save()">`;
     return `
+    <h2>מצב וקצב שבועי</h2>
+    <div class="card">
+      <div class="goal-modes">
+        ${Object.entries(MODES).map(([k,l])=>`<button class="${g.mode==k?'on':''}" onclick="setGoalMode('${k}')">${l}</button>`).join('')}
+      </div>
+      <div class="slider-wrap">
+        <div class="row"><small>קצב שבועי רצוי</small><b style="color:var(--y)">${g.weeklyRate>0?'+':''}${g.weeklyRate} ק״ג/שבוע</b></div>
+        <input type="range" min="-1" max="0.6" step="0.05" value="${g.weeklyRate}" oninput="S.goal.weeklyRate=+this.value;const r=recommendedTargets();S.goal.k=r.k;S.goal.p=r.p;S.goal.c=r.c;S.goal.f=r.f;save();render()">
+      </div>
+      <div class="row">
+        <div style="flex:1"><small>TDEE בסיסי</small><input type="number" value="${+g.baseTdee}" onchange="S.goal.baseTdee=+this.value;save()"></div>
+        <div style="flex:1"><small>יעד קלוריות</small><input type="number" value="${+g.k}" onchange="S.goal.k=+this.value;save()"></div>
+      </div>
+    </div>
+
     <h2>יעדים אישיים</h2>
     <div class="card">
-      ${f('קלוריות יומיות','k')}${f('חלבון (ג׳)','p')}${f('פחמימות (ג׳)','c')}${f('שומן (ג׳)','f')}${f('מים (מ״ל)','w')}${f('צעדים','steps')}
+      ${f('חלבון (ג׳)','p')}${f('פחמימות (ג׳)','c')}${f('שומן (ג׳)','f')}${f('מים (מ״ל)','w')}${f('צעדים','steps')}
       <small>משימות צ׳קליסט (מופרד ב- ;)</small>
       <input value="${esc(S.tasks.join('; '))}" onchange="S.tasks=this.value.split(';').map(s=>s.trim()).filter(Boolean);save()">
     </div>
-    <h2>חיבור AI לזיהוי תמונות</h2>
+    <h2>חיבור AI (Gemini)</h2>
     <div class="card">
       <small>Gemini API Key (נשמר רק במכשיר שלך)</small>
       <input type="password" placeholder="AIza..." value="${esc(S.api)}" onchange="S.api=this.value.trim();save()">
@@ -331,18 +501,90 @@ const views={
   }
 };
 
-function render(){
-  $('#app').innerHTML=views[tab]();
-  const nb=([t,i,l])=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';render()"><div style="font-size:1.15rem">${i}</div>${l}</button>`;
-  $('#nav').innerHTML=nb(['home','▦','לוח'])+nb(['food','🍽️','אוכל'])+`<button class="plus" aria-label="צלם ארוחה" onclick="tab='food';render();setTimeout(()=>$('input[capture]')?.click(),60)">+</button>`+nb(['gym','🏋️','אימון'])+nb(['set','⚙️','עוד']);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.arc').forEach(a=>a.style.width=a.dataset.to)));
+function positionPager(offsetPx=0,animate=true){
+  const pager=$('#pager');
+  const w=$('#viewport').clientWidth||1;
+  pager.classList.toggle('dragging',!animate);
+  pager.style.transform=`translate3d(${-tabIdx*w + offsetPx}px,0,0)`;
 }
+
+function goTo(idx){
+  tabIdx=Math.max(0,Math.min(TABS.length-1,idx));
+  positionPager(0,true);
+  renderNav();
+  animateBars();
+}
+
+function animateBars(){
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll('.arc').forEach(a=>a.style.width=a.dataset.to);
+  }));
+}
+
+function renderNav(){
+  const nb=(idx,i,l)=>`<button class="${idx==tabIdx?'on':''}" onclick="goTo(${idx})"><div style="font-size:1.15rem">${i}</div>${l}</button>`;
+  $('#nav').innerHTML=
+    nb(0,'▦','לוח')+
+    nb(1,'🍽️','אוכל')+
+    `<button class="plus" aria-label="צלם ארוחה" onclick="foodMode='photo';goTo(1);setTimeout(()=>$('#page-food input[capture]')?.click(),120)">+</button>`+
+    nb(2,'🏋️','אימון')+
+    nb(3,'⚙️','עוד');
+}
+
+function render(){
+  $('#streakBadge').textContent=`🔥 ${streak()} ימים`;
+  $('#page-home').innerHTML=views.home();
+  $('#page-food').innerHTML=views.food();
+  $('#page-gym').innerHTML=views.gym();
+  $('#page-set').innerHTML=views.set();
+  renderNav();
+  positionPager(0,false);
+  animateBars();
+}
+
+(()=>{
+  const vp=$('#viewport');
+  let startX=0,startY=0,dx=0,tracking=false,locked=false;
+  vp.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1)return;
+    const tag=e.target.tagName;
+    if(['INPUT','TEXTAREA','SELECT','LABEL'].includes(tag))return;
+    startX=e.touches[0].clientX;startY=e.touches[0].clientY;
+    dx=0;tracking=true;locked=false;
+  },{passive:true});
+
+  vp.addEventListener('touchmove',e=>{
+    if(!tracking)return;
+    const x=e.touches[0].clientX,y=e.touches[0].clientY;
+    const mx=x-startX,my=y-startY;
+    if(!locked){
+      if(Math.abs(mx)<10&&Math.abs(my)<10)return;
+      locked=Math.abs(mx)>Math.abs(my)*1.25;
+      if(!locked){tracking=false;return;}
+    }
+    dx=mx;
+    if((tabIdx===0&&dx>0)||(tabIdx===TABS.length-1&&dx<0))dx*=0.28;
+    positionPager(dx,false);
+  },{passive:true});
+
+  vp.addEventListener('touchend',()=>{
+    if(!tracking)return;
+    tracking=false;
+    const w=vp.clientWidth||1;
+    if(dx<-w*0.22&&tabIdx<TABS.length-1)tabIdx++;
+    else if(dx>w*0.22&&tabIdx>0)tabIdx--;
+    positionPager(0,true);
+    renderNav();
+    animateBars();
+  });
+})();
 
 const done=()=>{save();render();navigator.vibrate?.(15)};
 function water(n){const d=day();d.water=Math.max(0,d.water+n);done()}
 function toggle(i){const d=day(),t=S.tasks[i];d.done=d.done.includes(t)?d.done.filter(x=>x!=t):[...d.done,t];done()}
 function setv(k,v){day()[k]=+v;done()}
 function del(k,i){day()[k].splice(i,1);done()}
+function quickWeightPrompt(){goTo(0);setTimeout(()=>$('#weightInput')?.focus(),150)}
 
 function addMeal(){
   const m={cat:activeCat};
@@ -357,103 +599,92 @@ function addMeal(){
   done();
 }
 
-function again(i){
-  day().meals.push({...recents()[i],cat:activeCat});
-  done();
-}
-
-function addSet(){
-  const e=$('#ex').value.trim();if(!e)return;
-  day().sets.push({e,kg:+$('#kg').value,r:+$('#reps').value,rir:+$('#rir').value});
-  done();
-}
-
+function again(i){day().meals.push({...recents()[i],cat:activeCat});done()}
+function addSet(){const e=$('#ex').value.trim();if(!e)return;day().sets.push({e,kg:+$('#kg').value,r:+$('#reps').value,rir:+$('#rir').value});done()}
 function last(){
   const e=$('#ex').value;
   const h=Object.entries(S.days).sort().reverse().find(([k,d])=>k<key()&&d.sets.some(s=>s.e==e));
   $('#prev').textContent=h?'אימון קודם: '+h[1].sets.filter(s=>s.e==e).map(s=>s.kg+'×'+s.r).join(', '):'';
 }
-
 function rest(s){
-  clearInterval(timer);
-  const end=Date.now()+s*1000;
-  timer=setInterval(()=>{
-    const l=Math.max(0,Math.ceil((end-Date.now())/1000));
-    if($('#t'))$('#t').textContent=l?l+'ש׳':'יאללה סט!';
-    if(!l){clearInterval(timer);navigator.vibrate?.([250,100,250])}
-  },250);
+  clearInterval(timer);const end=Date.now()+s*1000;
+  timer=setInterval(()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1000));if($('#t'))$('#t').textContent=l?l+'ש׳':'יאללה סט!';if(!l){clearInterval(timer);navigator.vibrate?.([250,100,250])}},250);
+}
+
+const MEAL_SCHEMA_PROMPT=`You are a strict sports-nutrition estimator for meal logging.
+Rules:
+1. Break down EVERY visible/mentioned component and estimate grams realistically.
+2. Account for hidden oil/butter, mayonnaise, sauces, and bread density.
+3. Compute kcal consistently from macros (4*p + 4*c + 9*f). Never return null, NaN, strings, or ranges in numeric fields.
+4. Keep "n" concise in natural Hebrew.
+5. Keep "note" in short Hebrew with assumed weights, hidden oil/sauce assumptions, and confidence ("גבוהה" / "בינונית" / "נמוכה").
+Return ONLY valid JSON: {"n":"string","k":number,"p":number,"c":number,"f":number,"fib":number,"sat":number,"sug":number,"note":"string"}`;
+
+async function callGemini(parts,isJson=true){
+  const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-goog-api-key':S.api},
+    body:JSON.stringify({
+      contents:[{parts}],
+      generationConfig:isJson?{responseMimeType:'application/json'}:undefined
+    })
+  });
+  const j=await res.json();
+  if(!res.ok)throw Error(j.error?.message||'שגיאת שרת');
+  return j.candidates[0].content.parts.map(p=>p.text||'').join('');
 }
 
 async function scan(file){
   if(!file)return;
   if(!S.api){$('#msg').innerHTML='<small style="color:#f87171">הוסף Gemini API key בלשונית "עוד"</small>';return}
   const hint=$('#hint')?.value.trim()||'';
-  $('#msg').innerHTML='<small style="color:var(--y)">מנתח את התמונה עם AI...</small>';
+  $('#msg').innerHTML='<small style="color:var(--y)">מנתח תמונה עם Gemini Vision...</small>';
   try{
     const img=await createImageBitmap(file),r=Math.min(1,1024/Math.max(img.width,img.height));
     const cv=document.createElement('canvas');cv.width=img.width*r;cv.height=img.height*r;
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-
-    const prompt=`You are a strict sports-nutrition estimator for meal logging. Analyze the attached food photo and the user's note.
-
-User note: "${hint}"
-
-Rules for maximum accuracy:
-1. Break down EVERY visible component first (protein, starch/bread, sauces/spreads, oils/cooking fat, vegetables, sides) and estimate grams realistically.
-2. Explicitly account for hidden calories: cooking oil/butter on pans, mayonnaise/dressings, sauces, and bread/baguette density. If a component is partially hidden, state the assumption in "note" instead of ignoring it.
-3. Compute kcal consistently from macros (4*p + 4*c + 9*f, allowing small rounding differences for fiber/alcohol). Never return null, NaN, strings, or ranges in numeric fields.
-4. Keep "n" concise in natural Hebrew (e.g., "2 חצאי בגט עם חביתה ומיונז").
-5. Keep "note" in short Hebrew: list assumed weights/portions, hidden oil/sauce assumptions, and confidence ("גבוהה" / "בינונית" / "נמוכה").
-
-Return ONLY valid JSON matching this exact schema:
-{"n":"string","k":number,"p":number,"c":number,"f":number,"fib":number,"sat":number,"sug":number,"note":"string"}`;
-
-    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent`,{
-      method:'POST',
-      headers:{'Content-Type':'application/json','x-goog-api-key':S.api},
-      body:JSON.stringify({
-        contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:cv.toDataURL('image/jpeg',.78).split(',')[1]}}]}],
-        generationConfig:{responseMimeType:'application/json'}
-      })
-    });
-    const j=await res.json();
-    if(!res.ok)throw Error(j.error?.message||'שגיאת שרת');
-    const raw=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join(''));
+    const rawText=await callGemini([
+      {text:`${MEAL_SCHEMA_PROMPT}
+User note: "${hint}"`},
+      {inline_data:{mime_type:'image/jpeg',data:cv.toDataURL('image/jpeg',.78).split(',')[1]}}
+    ],true);
+    const raw=JSON.parse(rawText);
     const p=num(raw.p),c=num(raw.c),f=num(raw.f);
-    const k=num(raw.k)||Math.round(p*4+c*4+f*9);
-    draft={
-      n:String(raw.n||'ארוחה').trim(),
-      k,p,c,f,
-      fib:num(raw.fib),
-      sat:num(raw.sat),
-      sug:num(raw.sug),
-      note:String(raw.note||'').trim(),
-      hint
-    };
+    draft={n:String(raw.n||'ארוחה').trim(),k:num(raw.k)||Math.round(p*4+c*4+f*9),p,c,f,fib:num(raw.fib),sat:num(raw.sat),sug:num(raw.sug),note:String(raw.note||'').trim(),hint};
     render();
-  }catch(e){
-    $('#msg').innerHTML=`<small style="color:#f87171">הניתוח נכשל: ${esc(e.message)}</small>`;
-  }
+  }catch(e){$('#msg').innerHTML=`<small style="color:#f87171">הניתוח נכשל: ${esc(e.message)}</small>`}
 }
 
-function backup(){
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,api:''},null,2)],{type:'application/json'}));
-  a.download='fitme-'+key()+'.json';
-  a.click();
-}
-
-async function restore(f){
-  if(!f)return;
+async function scanText(){
+  const hint=$('#hint')?.value.trim()||'';
+  if(!hint){$('#msg').innerHTML='<small style="color:#f87171">כתוב תיאור ארוחה קודם</small>';return}
+  if(!S.api){$('#msg').innerHTML='<small style="color:#f87171">הוסף Gemini API key בלשונית "עוד"</small>';return}
+  $('#msg').innerHTML='<small style="color:var(--y)">מחשב מאקרו מהתיאור...</small>';
   try{
-    const x=JSON.parse(await f.text());
-    if(!x.days||!x.goal)throw 0;
-    x.api=S.api;
-    S=x;
-    done();
-  }catch{alert('קובץ לא תקין')}
+    const raw=JSON.parse(await callGemini([{text:`${MEAL_SCHEMA_PROMPT}
+Meal text: "${hint}"`}],true));
+    const p=num(raw.p),c=num(raw.c),f=num(raw.f);
+    draft={n:String(raw.n||'ארוחה').trim(),k:num(raw.k)||Math.round(p*4+c*4+f*9),p,c,f,fib:num(raw.fib),sat:num(raw.sat),sug:num(raw.sug),note:String(raw.note||'').trim(),hint};
+    render();
+  }catch(e){$('#msg').innerHTML=`<small style="color:#f87171">הניתוח נכשל: ${esc(e.message)}</small>`}
 }
 
+async function askCoach(){
+  if(!S.api){S.coachInsight='הוסף Gemini API Key בלשונית "עוד" כדי לקבל תובנת מאמן מותאמת.';render();return}
+  coachLoading=true;render();
+  try{
+    const d=day(),rec=recommendedTargets();
+    const summary={mode:S.goal.mode,weeklyRate:S.goal.weeklyRate,goalKcal:S.goal.k,recommended:rec,today:{kcal:Math.round(sum(d,'k')),protein:Math.round(sum(d,'p')),water:d.water,steps:d.steps,weight:d.weight,streak:streak()}};
+    const txt=await callGemini([{text:`אתה מאמן תזונה בסגנון MacroFactor. תן בעברית קצרה (עד 4 שורות תכליתיות) תובנה על ההתקדמות, הרכב הארוחות והתאמת קצב: ${JSON.stringify(summary)}`}],false);
+    S.coachInsight=txt.trim();
+  }catch(e){S.coachInsight='שגיאה בהפקת תובנה: '+e.message}
+  coachLoading=false;save();render();
+}
+
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,api:''},null,2)],{type:'application/json'}));a.download='macrosnap-'+key()+'.json';a.click()}
+async function restore(f){if(!f)return;try{const x=JSON.parse(await f.text());if(!x.days||!x.goal)throw 0;x.api=S.api;S=x;done()}catch{alert('קובץ לא תקין')}}
+
+window.addEventListener('resize',()=>positionPager(0,false));
 navigator.serviceWorker?.register('sw.js');
 render();
 </script>

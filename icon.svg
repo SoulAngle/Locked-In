@@ -1,22 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1e1e1e"/>
-      <stop offset="100%" stop-color="#0b0b0b"/>
+      <stop offset="0%" stop-color="#1d1d1d"/>
+      <stop offset="100%" stop-color="#090909"/>
     </linearGradient>
     <linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#fde047"/>
       <stop offset="100%" stop-color="#eab308"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="20" y="20" width="472" height="472" rx="96" fill="none" stroke="#2f2f2f" stroke-width="8"/>
-  <polygon points="256,74 414,165 414,347 256,438 98,347 98,165" fill="#141414" stroke="#facc15" stroke-width="14" stroke-linejoin="round"/>
-  <g fill="url(#gold)">
-    <rect x="166" y="242" width="180" height="28" rx="8"/>
-    <rect x="150" y="186" width="32" height="140" rx="12"/>
-    <rect x="114" y="210" width="26" height="92" rx="10"/>
-    <rect x="330" y="186" width="32" height="140" rx="12"/>
-    <rect x="372" y="210" width="26" height="92" rx="10"/>
-  </g>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="100" fill="none" stroke="#2c2c2c" stroke-width="8"/>
+  <rect x="96" y="96" width="320" height="320" rx="76" fill="#141414" stroke="#facc15" stroke-width="12"/>
+  <path d="M168 332 V180 L256 266 L344 180 V332" fill="none" stroke="url(#gold)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="342" r="18" fill="#facc15"/>
 </svg>
