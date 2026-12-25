@@ -1,4 +1,4 @@
-# MacroSnap v12
+# MacroSnap v13
 
 1. Upload all files from this folder to the root of a GitHub repo.
 2. Go to Settings > Pages > Deploy from a branch > main / root.
