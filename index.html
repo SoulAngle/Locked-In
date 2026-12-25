@@ -40,13 +40,14 @@ h2{font-size:1.15rem;font-weight:700;margin:18px 2px 10px;display:flex;align-ite
 .foot{border-top:1px solid var(--line);padding-top:8px;margin-top:auto;font-size:1.05rem;font-weight:700}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
 small{color:var(--dim);font-size:.82rem}
-button,input,select{font-size:.95rem;border:0;border-radius:12px;padding:11px 14px;color:var(--ink);background:var(--card2);min-width:0}
+button,input,select,textarea{font-size:.95rem;border:0;border-radius:12px;padding:11px 14px;color:var(--ink);background:var(--card2);min-width:0}
 button{font-weight:600;cursor:pointer;transition:transform .12s,background .15s}
 button:active{transform:scale(.94)}
 .btn-y{background:var(--y);color:#111;font-weight:700}
 .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .pill{border-radius:999px;padding:7px 12px;font-size:.82rem}
-input,select{width:100%;margin:4px 0;border:1px solid var(--line)}
+input,select,textarea{width:100%;margin:4px 0;border:1px solid var(--line)}
+textarea{resize:vertical;min-height:58px;line-height:1.4}
 .bar{position:relative;background:#2a2a2a;height:9px;border-radius:999px;overflow:hidden;margin:5px 0 11px}
 .bar i{display:block;height:100%;width:0;border-radius:999px;transition:width .75s cubic-bezier(.2,.8,.2,1)}
 .dots{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;direction:ltr}
@@ -60,9 +61,14 @@ input,select{width:100%;margin:4px 0;border:1px solid var(--line)}
 .cat-tabs button{padding:8px 4px;font-size:.82rem;border-radius:10px;background:var(--card2);color:var(--dim)}
 .cat-tabs button.on{background:var(--y);color:#111;font-weight:700}
 .meal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.meal-item{padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.meal-item{padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .macros-line{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--dim);margin-top:3px}
+.meal-note{font-size:.78rem;color:#c9c9c9;background:var(--card2);border-right:2px solid var(--y);padding:4px 8px;border-radius:6px;margin-top:5px}
 .tag{background:var(--card2);padding:2px 7px;border-radius:6px}
+.tip-box{background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.28);border-radius:12px;padding:10px 12px;margin:6px 0 8px;font-size:.8rem;line-height:1.5;color:#e5e5e5}
+.tip-box summary{cursor:pointer;color:var(--y);font-weight:700;list-style:none}
+.tip-box ul{margin:6px 16px 0 0;padding:0}
+.tip-box li{margin-bottom:3px}
 nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:auto;display:flex;align-items:center;background:rgba(20,20,20,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom))}
 nav button{flex:1;background:none;color:var(--dim);font-size:.72rem;padding:6px 0;border-radius:10px}
 nav .on{color:var(--y)}
@@ -78,6 +84,7 @@ nav .plus{flex:0 0 54px;height:54px;border-radius:999px;background:var(--y);colo
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>=0?Math.round(n*10)/10:0};
 const key=(d=new Date())=>d.toLocaleDateString('en-CA');
 const CATS={breakfast:'בוקר',lunch:'צהריים',dinner:'ערב',snacks:'חטיפים'};
 const DEFAULT_STATE={
@@ -214,12 +221,26 @@ const views={
       <div class="cat-tabs">
         ${Object.entries(CATS).map(([id,label])=>`<button class="${activeCat==id?'on':''}" onclick="activeCat='${id}';render()">${label}</button>`).join('')}
       </div>
-      <input id="hint" placeholder="הערה ל-AI (למשל: עם כף מיונז / חצי מנה)" value="${esc(m.hint||'')}">
+
+      <details class="tip-box">
+        <summary>💡 טיפים לצילום מדויק בלי טעויות (לחץ לפתיחה)</summary>
+        <ul>
+          <li><b>זווית וייחוס:</b> צלם מלמעלה בזווית של ~45° ליד צלחת, כף או כוס כדי שה-AI יבין גודל מנה.</li>
+          <li><b>תאורה טובה:</b> הימנע מצללים חזקים כדי שניתן יהיה להבחין ברטבים ובשכבות.</li>
+          <li><b>מה שהמצלמה לא רואה:</b> פרט בתיבת ההערה שמן טיגון, חמאה, מיונז, רטבים או משקל מדויק בגרמים.</li>
+          <li><b>בדיקה מהירה:</b> אחרי הניתוח בדוק חלבון וקלוריות לפני השמירה ותקן אם צריך.</li>
+        </ul>
+      </details>
+
+      <small>הערות לארוחה לדיוק מרבי (לפני צילום + נשמר עם הארוחה):</small>
+      <textarea id="hint" placeholder="לדוגמה: 2 חצאי בגט, 2 ביצים עם כפית שמן, כף מיונז רגיל / חצי מנה...">${esc(m.hint||'')}</textarea>
+
       <label class="btn-y" style="display:block;text-align:center;padding:13px;border-radius:12px;margin:6px 0;cursor:pointer">
         📷 צלם ארוחה לניתוח AI (${CATS[activeCat]})
         <input type="file" accept="image/*" capture="environment" hidden onchange="scan(this.files[0])">
       </label>
       <p id="msg" style="margin:6px 0"><small>${esc(m.note||'')}</small></p>
+
       <input id="i_n" placeholder="שם הארוחה" value="${esc(m.n||'')}">
       <div class="grid" style="gap:6px">
         <input id="i_k" type="number" placeholder="קלוריות" value="${esc(m.k??'')}">
@@ -230,6 +251,7 @@ const views={
         <input id="i_sat" type="number" placeholder="שומן רווי (ג׳)" value="${esc(m.sat??'')}">
       </div>
       <input id="i_sug" type="number" placeholder="סוכר מוסף (ג׳)" value="${esc(m.sug??'')}">
+      <input id="i_note" placeholder="הערה שתישמר עם הארוחה (אופציונלי)" value="${esc(m.note||'')}">
       <button class="btn-y" style="width:100%;margin-top:8px" onclick="addMeal()">שמור ל${CATS[activeCat]}</button>
     </div>
 
@@ -247,13 +269,14 @@ const views={
         </div>
         ${items.length?items.map(x=>`
           <div class="meal-item">
-            <div>
+            <div style="flex:1;min-width:0">
               <b>${esc(x.n)}</b>
               <div class="macros-line">
                 <span style="color:var(--y)">${+x.k} קק״ל</span>
                 <span>P:${+x.p}</span><span>C:${+x.c}</span><span>F:${+x.f}</span>
                 ${x.fib?`<span>סיבים:${+x.fib}</span>`:''}
               </div>
+              ${x.note?`<div class="meal-note">${esc(x.note)}</div>`:''}
             </div>
             <button class="pill" onclick="del('meals',${x.idx})">✕</button>
           </div>
@@ -324,8 +347,11 @@ function del(k,i){day()[k].splice(i,1);done()}
 function addMeal(){
   const m={cat:activeCat};
   for(const x of ['n','k','p','c','f','fib','sat','sug']){
-    m[x]=x=='n'?($('#i_n').value.trim()||'ארוחה'):(+$('#i_'+x).value||0);
+    m[x]=x=='n'?($('#i_n').value.trim()||'ארוחה'):num($('#i_'+x).value);
   }
+  const hint=$('#hint')?.value.trim()||'';
+  const note=$('#i_note')?.value.trim()||'';
+  m.note=[note,hint&&!note.includes(hint)?`הערת משתמש: ${hint}`:''].filter(Boolean).join(' · ');
   day().meals.push(m);
   draft=null;
   done();
@@ -361,13 +387,27 @@ function rest(s){
 async function scan(file){
   if(!file)return;
   if(!S.api){$('#msg').innerHTML='<small style="color:#f87171">הוסף Gemini API key בלשונית "עוד"</small>';return}
-  const hint=$('#hint')?.value||'';
+  const hint=$('#hint')?.value.trim()||'';
   $('#msg').innerHTML='<small style="color:var(--y)">מנתח את התמונה עם AI...</small>';
   try{
     const img=await createImageBitmap(file),r=Math.min(1,1024/Math.max(img.width,img.height));
     const cv=document.createElement('canvas');cv.width=img.width*r;cv.height=img.height*r;
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-    const prompt=`Estimate this meal for nutrition tracking. User note: "${hint}". Return JSON only with numbers for the entire visible portion: {"n":"Hebrew meal name","k":kcal,"p":protein_g,"c":carbs_g,"f":fat_g,"fib":fiber_g,"sat":saturated_fat_g,"sug":added_sugar_g,"note":"Short Hebrew explanation of assumed portions and ingredients"}.`;
+
+    const prompt=`You are a strict sports-nutrition estimator for meal logging. Analyze the attached food photo and the user's note.
+
+User note: "${hint}"
+
+Rules for maximum accuracy:
+1. Break down EVERY visible component first (protein, starch/bread, sauces/spreads, oils/cooking fat, vegetables, sides) and estimate grams realistically.
+2. Explicitly account for hidden calories: cooking oil/butter on pans, mayonnaise/dressings, sauces, and bread/baguette density. If a component is partially hidden, state the assumption in "note" instead of ignoring it.
+3. Compute kcal consistently from macros (4*p + 4*c + 9*f, allowing small rounding differences for fiber/alcohol). Never return null, NaN, strings, or ranges in numeric fields.
+4. Keep "n" concise in natural Hebrew (e.g., "2 חצאי בגט עם חביתה ומיונז").
+5. Keep "note" in short Hebrew: list assumed weights/portions, hidden oil/sauce assumptions, and confidence ("גבוהה" / "בינונית" / "נמוכה").
+
+Return ONLY valid JSON matching this exact schema:
+{"n":"string","k":number,"p":number,"c":number,"f":number,"fib":number,"sat":number,"sug":number,"note":"string"}`;
+
     const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent`,{
       method:'POST',
       headers:{'Content-Type':'application/json','x-goog-api-key':S.api},
@@ -378,8 +418,18 @@ async function scan(file){
     });
     const j=await res.json();
     if(!res.ok)throw Error(j.error?.message||'שגיאת שרת');
-    draft=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join(''));
-    draft.hint=hint;
+    const raw=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join(''));
+    const p=num(raw.p),c=num(raw.c),f=num(raw.f);
+    const k=num(raw.k)||Math.round(p*4+c*4+f*9);
+    draft={
+      n:String(raw.n||'ארוחה').trim(),
+      k,p,c,f,
+      fib:num(raw.fib),
+      sat:num(raw.sat),
+      sug:num(raw.sug),
+      note:String(raw.note||'').trim(),
+      hint
+    };
     render();
   }catch(e){
     $('#msg').innerHTML=`<small style="color:#f87171">הניתוח נכשל: ${esc(e.message)}</small>`;
