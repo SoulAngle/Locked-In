@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=5">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="icon.svg?v=6" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=6">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
 :root{
@@ -24,20 +24,28 @@
   --f:#e879f9;
   color-scheme:dark;
 }
-*{box-sizing:border-box;margin:0;font-family:'DM Sans',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;margin:0;font-family:'DM Sans',Rubik,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--ink);overflow-x:hidden}
 body{padding:calc(12px + env(safe-area-inset-top)) 14px 108px;max-width:520px;margin:auto}
 h2{font-size:1.08rem;font-weight:700;margin:18px 2px 10px;display:flex;align-items:center;gap:6px;letter-spacing:-.01em}
 
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding:4px 2px}
+/* Top bar stays LTR so MacroSnap stays on the left */
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding:4px 2px;direction:ltr}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.25rem}
 .brand img{width:34px;height:34px;border-radius:10px;border:1px solid rgba(250,204,21,.35)}
-.streak-pill{background:var(--y-dim);color:var(--y);padding:6px 12px;border-radius:999px;font-weight:700;font-size:.88rem;border:1px solid rgba(250,204,21,.35)}
+.streak-pill{background:var(--y-dim);color:var(--y);padding:6px 12px;border-radius:999px;font-weight:700;font-size:.86rem;border:1px solid rgba(250,204,21,.35);direction:rtl}
 
-.viewport{position:relative;overflow:hidden;border-radius:18px;touch-action:pan-y}
+/* Swipe viewport */
+.viewport{position:relative;overflow:hidden;border-radius:18px;touch-action:pan-y;direction:ltr}
 .pager{display:flex;width:100%;transition:transform .3s cubic-bezier(.22,.82,.25,1);will-change:transform}
 .pager.dragging{transition:none}
-.page{flex:0 0 100%;width:100%;min-width:0}
+/* Inside each page, content is Hebrew RTL */
+.page{flex:0 0 100%;width:100%;min-width:0;direction:rtl;text-align:right}
+
+/* Date navigator bar */
+.date-bar{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 8px;margin-bottom:11px}
+.date-bar button{background:var(--card2);color:var(--ink);padding:6px 12px;border-radius:10px;font-size:.85rem}
+.date-bar b{font-size:.9rem;color:var(--y)}
 
 .card{background:linear-gradient(180deg,#191919 0%,#141414 100%);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:11px;box-shadow:0 10px 26px rgba(0,0,0,.28)}
 .hero{border-color:rgba(250,204,21,.28);background:radial-gradient(circle at top left,rgba(250,204,21,.12),transparent 52%),linear-gradient(180deg,#1b1b1b 0%,#141414 100%)}
@@ -54,7 +62,7 @@ button{font-weight:600;cursor:pointer;transition:transform .12s,background .15s,
 button:active{transform:scale(.94)}
 .btn-y{background:linear-gradient(180deg,#fde047 0%,#facc15 100%);color:#111;font-weight:700;box-shadow:0 4px 16px rgba(250,204,21,.22)}
 .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
-.pill{border-radius:999px;padding:7px 12px;font-size:.8rem}
+.pill{border-radius:999px;padding:6px 11px;font-size:.78rem}
 input,select,textarea{width:100%;margin:4px 0;border:1px solid var(--line);outline:none}
 input:focus,select:focus,textarea:focus{border-color:rgba(250,204,21,.65)}
 textarea{resize:vertical;min-height:60px;line-height:1.45}
@@ -92,36 +100,32 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .cat-tabs button.on{background:var(--y);color:#111;font-weight:700}
 .meal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .meal-item{padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.meal-actions{display:flex;gap:4px;flex-shrink:0}
 .macros-line{display:flex;gap:8px;flex-wrap:wrap;font-size:.77rem;color:var(--dim);margin-top:3px}
-.meal-note{font-size:.78rem;color:#d4d4d4;background:var(--card2);border-left:2px solid var(--y);padding:5px 9px;border-radius:7px;margin-top:5px}
+.meal-note{font-size:.78rem;color:#d4d4d4;background:var(--card2);border-right:2px solid var(--y);padding:5px 9px;border-radius:7px;margin-top:5px}
 .tag{background:var(--card2);padding:3px 8px;border-radius:7px;border:1px solid var(--line)}
 .tip-box{background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.28);border-radius:13px;padding:10px 12px;margin:6px 0 8px;font-size:.8rem;line-height:1.5;color:#e5e5e5}
 .tip-box summary{cursor:pointer;color:var(--y);font-weight:700;list-style:none}
-.tip-box ul{margin:6px 0 0 16px;padding:0}
+.tip-box ul{margin:6px 16px 0 0;padding:0}
 .tip-box li{margin-bottom:3px}
-.chip{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.8rem;margin:0 6px 6px 0}
-
-.sample-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.sample-card{position:relative;border-radius:13px;overflow:hidden;border:1px solid var(--line);background:#121212;cursor:pointer;text-align:left;padding:0}
-.sample-card img{width:100%;height:96px;object-fit:cover;display:block}
-.sample-card span{position:absolute;bottom:0;left:0;right:0;padding:7px 9px;background:linear-gradient(transparent,rgba(0,0,0,.88));font-size:.8rem;font-weight:700;color:var(--y)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.8rem;margin:0 0 6px 6px}
 
 .coach-out{margin-top:10px;padding:12px;border-radius:12px;background:#111;border:1px solid rgba(250,204,21,.3);font-size:.85rem;line-height:1.55;white-space:pre-wrap}
 
-/* Bottom nav: all tabs black/dark except Dashboard (home) */
-nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:auto;display:flex;align-items:center;background:#090909;border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom));z-index:20}
-nav button{flex:1;background:#090909;color:#8e8e8e;font-size:.72rem;padding:6px 0;border-radius:11px;position:relative}
-nav button.home-tab{background:var(--y);color:#111;font-weight:700}
-nav button.on:not(.home-tab){color:var(--y)}
-nav button.on:not(.home-tab)::after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:999px;background:var(--y)}
+/* Bottom nav: LTR English labels, NO highlighted box behind Dashboard */
+nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:auto;display:flex;align-items:center;background:#090909;border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom));z-index:20;direction:ltr}
+nav button{flex:1;background:transparent;color:#8e8e8e;font-size:.72rem;padding:6px 0;border-radius:11px;position:relative}
+nav button.on{color:var(--y)}
+nav button.on::after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:999px;background:var(--y)}
 nav .plus{flex:0 0 54px;height:54px;border-radius:999px;background:#111;color:var(--y);border:1px solid rgba(250,204,21,.45);font-size:1.95rem;font-weight:700;padding:0;margin-top:-18px;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+nav .plus::after{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=5" alt="MacroSnap"><span>MacroSnap</span></div>
-  <div class="streak-pill" id="streakBadge">🔥 0d</div>
+  <div class="brand"><img src="icon.svg?v=6" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
 <div class="viewport" id="viewport">
@@ -139,14 +143,14 @@ nav .plus{flex:0 0 54px;height:54px;border-radius:999px;background:#111;color:va
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>=0?Math.round(n*10)/10:0};
-const key=(d=new Date())=>d.toLocaleDateString('en-CA');
-const CATS={breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner',snacks:'Snacks'};
-const MODES={cut:'Cut',maintain:'Maintain',lean_bulk:'Lean Bulk'};
+const fmtKey=(d=new Date())=>d.toLocaleDateString('en-CA');
+const CATS={breakfast:'בוקר',lunch:'צהריים',dinner:'ערב',snacks:'חטיפים'};
+const MODES={cut:'חיטוב',maintain:'תחזוקה',lean_bulk:'עלייה נקייה'};
 const TABS=['home','food','gym','set'];
 
 const DEFAULT_STATE={
   goal:{k:2200,p:160,c:220,f:70,w:3000,steps:10000,mode:'cut',weeklyRate:-0.45,baseTdee:2650},
-  tasks:['Workout (12 kg DB)','10,000 steps','Protein target','Hydration','Sleep 7+ hrs'],
+  tasks:['אימון (משקולת 12 ק״ג)','10,000 צעדים','יעד חלבון','שתיית מים','שינה 7+ שעות'],
   days:{},
   api:'',
   model:'gemini-2.5-flash',
@@ -156,29 +160,33 @@ const DEFAULT_STATE={
 const rawStorage=localStorage.macrosnap||localStorage.fit||'null';
 let S=JSON.parse(rawStorage)||DEFAULT_STATE;
 S.goal={...DEFAULT_STATE.goal,...(S.goal||{})};
-let tabIdx=0,activeCat='breakfast',foodMode='photo',draft=null,timer=null,coachLoading=false;
+let tabIdx=0,activeCat='breakfast',foodMode='photo',draft=null,editIdx=null,selectedDate=fmtKey(),timer=null,coachLoading=false;
 
-const day=(k=key())=>S.days[k]||(S.days[k]={meals:[],water:0,done:[],sets:[],steps:0,weight:0});
+const curKey=()=>selectedDate;
+const shiftDate=n=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+n);selectedDate=fmtKey(d);draft=null;editIdx=null;render()};
+const dateLabel=()=>{const t=fmtKey();if(selectedDate===t)return 'היום · '+selectedDate;const y=new Date();y.setDate(y.getDate()-1);if(selectedDate===fmtKey(y))return 'אתמול · '+selectedDate;return selectedDate};
+
+const day=(k=curKey())=>S.days[k]||(S.days[k]={meals:[],water:0,done:[],sets:[],steps:0,weight:0});
 const save=()=>{localStorage.macrosnap=JSON.stringify(S);localStorage.fit=localStorage.macrosnap};
 const sum=(d,x)=>d.meals.reduce((a,m)=>a+(+m[x]||0),0);
 const ok=d=>d&&S.tasks.length>0&&d.done.filter(t=>S.tasks.includes(t)).length>=Math.ceil(S.tasks.length*.8);
 
 function streak(){
   let n=0,d=new Date();
-  if(!ok(S.days[key(d)]))d.setDate(d.getDate()-1);
-  while(ok(S.days[key(d)])){n++;d.setDate(d.getDate()-1)}
+  if(!ok(S.days[fmtKey(d)]))d.setDate(d.getDate()-1);
+  while(ok(S.days[fmtKey(d)])){n++;d.setDate(d.getDate()-1)}
   return n;
 }
 
 function calcAdaptiveTdee(){
   const l=Object.entries(S.days).sort().slice(-28);
-  const w=l.filter(e=>e[1].weight),e=l.filter(e=>e[0]<key()&&e[1].meals.length);
-  if(w.length<2||e.length<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'Need 3+ food days & 2+ weigh-ins'};
+  const w=l.filter(e=>e[1].weight),e=l.filter(e=>e[0]<fmtKey()&&e[1].meals.length);
+  if(w.length<2||e.length<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'צריך 3+ ימי אוכל ו-2+ שקילות'};
   const span=Math.max(1,(new Date(w.at(-1)[0])-new Date(w[0][0]))/864e5);
-  if(span<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'Need wider weigh-in span'};
+  if(span<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'צריך הפרש שקילות גדול יותר'};
   const intake=e.reduce((a,x)=>a+sum(x[1],'k'),0)/e.length;
   const est=Math.round(intake-(w.at(-1)[1].weight-w[0][1].weight)*7700/span);
-  return {value:Math.max(1400,Math.min(4800,est)),calibrated:true,reason:'Calibrated from trend & intake'};
+  return {value:Math.max(1400,Math.min(4800,est)),calibrated:true,reason:'מכויל לפי מגמה ותזונה'};
 }
 
 function recommendedTargets(){
@@ -206,12 +214,12 @@ function setGoalMode(mode){
   done();
 }
 
-const past=n=>[...Array(n)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(n-1-i));return S.days[key(d)]});
+const past=n=>[...Array(n)].map((_,i)=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()-(n-1-i));return S.days[fmtKey(d)]});
 const recents=()=>[...new Map(Object.values(S.days).flatMap(x=>x.meals).map(x=>[x.n,x])).values()].slice(-6);
 const trend=()=>{let t;return Object.entries(S.days).sort().filter(e=>e[1].weight).slice(-30).map(e=>t=t===undefined?e[1].weight:t+.25*(e[1].weight-t))};
 
 function spark(a,col){
-  if(a.length<2)return '<small>Not enough data</small>';
+  if(a.length<2)return '<small>אין מספיק נתונים</small>';
   const lo=Math.min(...a),r=Math.max(...a)-lo||1,pt=a.map((v,i)=>[6+i*148/(a.length-1),46-(v-lo)/r*38]);
   return `<svg viewBox="0 0 160 54"><polyline fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" points="${pt.join(' ')}"/>${pt.slice(-7).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#161616" stroke="${col}" stroke-width="2"/>`).join('')}</svg>`;
 }
@@ -228,27 +236,7 @@ function macrosChart(){
 const dots=(test,col)=>`<div class="dots">${past(30).map(d=>`<i style="${d&&test(d)?'background:'+col:''}"></i>`).join('')}</div>`;
 const bar=(l,v,g,col)=>`<div class="row"><span>${l}</span><small>${Math.round(v)} / ${g}</small></div><div class="bar"><i class="arc" style="background:${col}" data-to="${Math.min(v/(g||1)*100,100)}%"></i></div>`;
 const card=(title,sub,body,foot='')=>`<div class="card"><div><b>${title}</b><br><small>${sub}</small></div>${body}${foot?`<div class="foot">${foot}</div>`:''}</div>`;
-
-function sampleSvgDataUrl(label, accent){
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
-    <rect width="480" height="320" fill="#141414"/>
-    <circle cx="240" cy="160" r="118" fill="#202020" stroke="${accent}" stroke-width="4"/>
-    <circle cx="195" cy="135" r="26" fill="#facc15"/>
-    <circle cx="275" cy="145" r="32" fill="#fb923c"/>
-    <rect x="150" y="180" width="180" height="34" rx="14" fill="#d97706"/>
-    <text x="240" y="294" text-anchor="middle" fill="#f5f5f5" font-size="22" font-family="DM Sans,sans-serif">${label}</text>
-  </svg>`;
-  return 'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));
-}
-
-function quickSample(type){
-  if(type==='breakfast'){
-    draft={n:'High-Protein Breakfast',k:540,p:42,c:38,f:22,fib:6,sat:7,sug:3,note:'Quick preset · Confidence: High',hint:'Eggs, cottage cheese, toast'};
-  }else{
-    draft={n:'Salmon, Quinoa & Avocado',k:680,p:46,c:52,f:30,fib:9,sat:5,sug:2,note:'Quick preset · Confidence: High',hint:'Salmon bowl'};
-  }
-  foodMode='manual';render();
-}
+const dateBar=()=>`<div class="date-bar"><button onclick="shiftDate(1)">▶</button><b>${dateLabel()}</b><button onclick="shiftDate(-1)">◀</button></div>`;
 
 const views={
   home(){
@@ -259,74 +247,75 @@ const views={
     const weighDays=Object.values(S.days).filter(x=>x.weight).length;
 
     return `
+    ${dateBar()}
     <div class="card hero">
       <div class="row" style="margin-bottom:10px">
-        <div><small>Daily Target (${MODES[g.mode]||'Cut'})</small><div style="font-size:1.55rem;font-weight:700;color:var(--y)">${v('k')} <small style="font-size:.95rem">/ ${g.k} kcal</small></div></div>
-        <span style="background:var(--card2);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:${rem>=0?'var(--y)':'#f87171'};font-weight:700;font-size:.85rem">${rem>=0?rem+' left':(rem*-1)+' over'}</span>
+        <div><small>יעד קלורי יומי (${MODES[g.mode]||'חיטוב'})</small><div style="font-size:1.55rem;font-weight:700;color:var(--y)">${v('k')} <small style="font-size:.95rem">/ ${g.k}</small></div></div>
+        <span style="background:var(--card2);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:${rem>=0?'var(--y)':'#f87171'};font-weight:700;font-size:.85rem">${rem>=0?'נשארו '+rem:'עברת ב-'+(rem*-1)}</span>
       </div>
-      ${bar('Calories',v('k'),g.k,'var(--y)')}
-      ${bar('Protein (g)',v('p'),g.p,'var(--p)')}
-      ${bar('Carbs (g)',v('c'),g.c,'var(--c)')}
-      ${bar('Fat (g)',v('f'),g.f,'var(--f)')}
+      ${bar('קלוריות',v('k'),g.k,'var(--y)')}
+      ${bar('חלבון (ג׳)',v('p'),g.p,'var(--p)')}
+      ${bar('פחמימות (ג׳)',v('c'),g.c,'var(--c)')}
+      ${bar('שומן (ג׳)',v('f'),g.f,'var(--f)')}
       <div class="macros-line">
-        <span class="tag">Fiber: ${v('fib')}g</span>
-        <span class="tag">Sat. Fat: ${v('sat')}g</span>
-        <span class="tag">Added Sugar: ${v('sug')}g</span>
+        <span class="tag">סיבים: ${v('fib')}ג׳</span>
+        <span class="tag">שומן רווי: ${v('sat')}ג׳</span>
+        <span class="tag">סוכר מוסף: ${v('sug')}ג׳</span>
       </div>
     </div>
 
     <div class="card coach-card">
       <div class="row" style="margin-bottom:6px">
-        <div><b>Smart Coach & Calibration</b><br><small>${weighDays>=2&&loggedDays>=3?'Calibrated from your log':'Add weigh-ins & meals to calibrate'}</small></div>
-        <button class="pill btn-y" onclick="applyRecommendedGoals()">Apply</button>
+        <div><b>🎯 מאמן וכיול חכם</b><br><small>${weighDays>=2&&loggedDays>=3?'מכויל אוטומטית מהיומן שלך':'הוסף שקילות וארוחות לכיול'}</small></div>
+        <button class="pill btn-y" onclick="applyRecommendedGoals()">החל המלצה</button>
       </div>
       <div class="rec-grid">
-        <div class="rec-cell"><small>Target</small><b style="color:var(--y)">${rec.k}</b></div>
-        <div class="rec-cell"><small>Protein</small><b style="color:var(--p)">${rec.p}g</b></div>
-        <div class="rec-cell"><small>Carbs</small><b style="color:var(--c)">${rec.c}g</b></div>
-        <div class="rec-cell"><small>Fat</small><b style="color:var(--f)">${rec.f}g</b></div>
+        <div class="rec-cell"><small>מומלץ</small><b style="color:var(--y)">${rec.k}</b></div>
+        <div class="rec-cell"><small>חלבון</small><b style="color:var(--p)">${rec.p}ג׳</b></div>
+        <div class="rec-cell"><small>פחמימות</small><b style="color:var(--c)">${rec.c}ג׳</b></div>
+        <div class="rec-cell"><small>שומן</small><b style="color:var(--f)">${rec.f}ג׳</b></div>
       </div>
       <div class="row">
-        <button class="btn-ghost" style="flex:1" onclick="askCoach()">${coachLoading?'Analyzing...':'Gemini Coach Insight'}</button>
-        <button class="btn-ghost" onclick="quickWeightPrompt()">+ Weigh-In</button>
+        <button class="btn-ghost" style="flex:1" onclick="askCoach()">${coachLoading?'מנתח...':'✨ תובנת מאמן Gemini'}</button>
+        <button class="btn-ghost" onclick="quickWeightPrompt()">+ שקילה</button>
       </div>
       ${S.coachInsight?`<div class="coach-out">${esc(S.coachInsight)}</div>`:''}
     </div>
 
-    <h2>Insights & Trends</h2>
+    <h2>תובנות ומגמות</h2>
     <div class="grid">
-      ${card('Adaptive TDEE',td.reason,spark(kc,'var(--y)'),`${td.value} <small>kcal</small>`)}
-      ${card('Trend Weight (EMA)','Last 30 entries',spark(t,'var(--c)'),t.length?`${t.at(-1).toFixed(1)} <small>kg</small>`:'No data')}
-      ${card('Macros','7-day split',macrosChart(),`${v('p')}P · ${v('c')}C · ${v('f')}F`)}
-      ${card('Weekly Pace','Target rate',`<small style="margin:6px 0">${g.weeklyRate>0?'+':''}${g.weeklyRate} kg/wk</small>`)}
+      ${card('TDEE מכויל',td.reason,spark(kc,'var(--y)'),`${td.value} <small>קק״ל</small>`)}
+      ${card('משקל מגמה (EMA)','30 שקילות',spark(t,'var(--c)'),t.length?`${t.at(-1).toFixed(1)} <small>ק״ג</small>`:'אין שקילות')}
+      ${card('מאקרו','חלוקה שבועית',macrosChart(),`${v('p')}P · ${v('c')}C · ${v('f')}F`)}
+      ${card('קצב שבועי','יעד שינוי',`<small style="margin:6px 0">${g.weeklyRate>0?'+':''}${g.weeklyRate} ק״ג/שבוע</small>`)}
     </div>
 
-    <h2>Hydration & Activity</h2>
+    <h2>מים וצעדים</h2>
     <div class="card">
       <div class="row">
-        <div><b>Water</b><br><small>${d.water} / ${g.w} ml</small></div>
+        <div><b>💧 מים</b><br><small>${d.water} / ${g.w} מ״ל</small></div>
         <div style="display:flex;gap:6px">
           <button class="pill" onclick="water(250)">+250</button>
           <button class="pill btn-y" onclick="water(500)">+500</button>
-          <button class="pill" onclick="water(-250)">-</button>
+          <button class="pill" onclick="water(-250)">−</button>
         </div>
       </div>
       <div class="bar" style="margin-top:10px"><i class="arc" style="background:#e5e7eb" data-to="${Math.min(d.water/(g.w||1)*100,100)}%"></i></div>
       <div class="row" style="margin-top:10px">
-        <div style="flex:1"><small>Steps (Goal ${g.steps})</small><input type="number" value="${d.steps||''}" placeholder="0" onchange="setv('steps',this.value)"></div>
-        <div style="flex:1"><small>Weight Today (kg)</small><input id="weightInput" type="number" step="0.1" value="${d.weight||''}" placeholder="108.0" onchange="setv('weight',this.value)"></div>
+        <div style="flex:1"><small>👟 צעדים (יעד ${g.steps})</small><input type="number" value="${d.steps||''}" placeholder="0" onchange="setv('steps',this.value)"></div>
+        <div style="flex:1"><small>⚖️ משקל היום (ק״ג)</small><input id="weightInput" type="number" step="0.1" value="${d.weight||''}" placeholder="108.0" onchange="setv('weight',this.value)"></div>
       </div>
     </div>
 
-    <h2>Daily Checklist</h2>
+    <h2>צ׳קליסט יומי</h2>
     <div class="card">
       ${S.tasks.map((t,i)=>`<div class="task ${d.done.includes(t)?'done':''}" onclick="toggle(${i})"><div class="chk">${d.done.includes(t)?'✓':''}</div><span>${esc(t)}</span></div>`).join('')}
     </div>
 
-    <h2>30-Day Consistency</h2>
+    <h2>רצף תיעוד (30 ימים)</h2>
     <div class="grid">
-      ${card('Weigh-Ins','',dots(x=>x.weight,'var(--c)'))}
-      ${card('Food Log','',dots(x=>x.meals.length,'var(--y)'))}
+      ${card('שקילות','',dots(x=>x.weight,'var(--c)'))}
+      ${card('אוכל','',dots(x=>x.meals.length,'var(--y)'))}
     </div>`;
   },
 
@@ -339,12 +328,13 @@ const views={
     });
 
     return `
-    <h2>Smart Food Log</h2>
+    ${dateBar()}
+    <h2>${editIdx!==null?'עריכת ארוחה':'זיהוי תזונתי חכם'}</h2>
     <div class="card">
       <div class="mode-tabs">
-        <button class="${foodMode=='photo'?'on':''}" onclick="foodMode='photo';render()">AI Photo</button>
-        <button class="${foodMode=='text'?'on':''}" onclick="foodMode='text';render()">AI Text</button>
-        <button class="${foodMode=='manual'?'on':''}" onclick="foodMode='manual';render()">Manual</button>
+        <button class="${foodMode=='photo'?'on':''}" onclick="foodMode='photo';render()">📷 צילום AI</button>
+        <button class="${foodMode=='text'?'on':''}" onclick="foodMode='text';render()">✨ תיאור AI</button>
+        <button class="${foodMode=='manual'?'on':''}" onclick="foodMode='manual';render()">✍️ ידני</button>
       </div>
 
       <div class="cat-tabs">
@@ -352,142 +342,146 @@ const views={
       </div>
 
       <details class="tip-box">
-        <summary>Photo Accuracy Tips (tap to expand)</summary>
+        <summary>💡 טיפים לצילום מדויק בלי טעויות (לחץ לפתיחה)</summary>
         <ul>
-          <li><b>Angle & scale:</b> Shoot at ~45° next to a plate, spoon, or cup.</li>
-          <li><b>Lighting:</b> Avoid harsh shadows so sauces and layers stay visible.</li>
-          <li><b>Hidden calories:</b> Mention cooking oil, butter, mayo, sauces, or grams.</li>
-          <li><b>Quick review:</b> Verify protein and calories before saving.</li>
+          <li><b>זווית וייחוס:</b> צלם מלמעלה בזווית של ~45° ליד צלחת, כף או כוס.</li>
+          <li><b>תאורה:</b> הימנע מצללים חזקים כדי לזהות רטבים ושכבות.</li>
+          <li><b>מה שהמצלמה לא רואה:</b> ציין שמן טיגון, חמאה, מיונז או משקל בגרמים.</li>
+          <li><b>בדיקה מהירה:</b> בדוק חלבון וקלוריות לפני השמירה.</li>
         </ul>
       </details>
 
-      <small>Accuracy note / meal description (saved with the meal):</small>
-      <textarea id="hint" placeholder="${foodMode=='text'?'Describe the meal and portions, e.g. 2 baguette halves with eggs and 1 tbsp mayo...':'e.g. 2 baguette halves, 2 eggs with 1 tsp oil, 1 tbsp mayo...'}">${esc(m.hint||'')}</textarea>
+      <small>הערת דיוק / תיאור ארוחה (נשמר גם עם הארוחה):</small>
+      <textarea id="hint" placeholder="${foodMode=='text'?'תאר את הארוחה והכמויות, למשל: 2 חצאי בגט עם חביתה וכף מיונז...':'לדוגמה: 2 חצאי בגט, 2 ביצים עם כפית שמן, כף מיונז רגיל...'}">${esc(m.hint||'')}</textarea>
 
       ${foodMode=='photo'?`
         <div class="row" style="margin:6px 0">
           <label class="btn-y" style="flex:1;text-align:center;padding:13px;border-radius:12px;cursor:pointer">
-            Take Photo
+            📷 צלם עכשיו
             <input type="file" accept="image/*" capture="environment" hidden onchange="scan(this.files[0])">
           </label>
           <label class="btn-ghost" style="flex:1;text-align:center;padding:13px;border-radius:12px;cursor:pointer">
-            Gallery
+            🖼️ מהגלריה
             <input type="file" accept="image/*" hidden onchange="scan(this.files[0])">
           </label>
         </div>
-        <small style="display:block;margin-top:6px">Or test a quick preset:</small>
-        <div class="sample-grid">
-          <button class="sample-card" onclick="quickSample('breakfast')"><img src="${sampleSvgDataUrl('Protein Breakfast','#4ade80')}" alt=""><span>Protein Breakfast</span></button>
-          <button class="sample-card" onclick="quickSample('salmon')"><img src="${sampleSvgDataUrl('Salmon Bowl','#facc15')}" alt=""><span>Salmon Bowl</span></button>
-        </div>
       `:foodMode=='text'?`
-        <button class="btn-y" style="width:100%;margin:6px 0" onclick="scanText()">Estimate with Gemini</button>
+        <button class="btn-y" style="width:100%;margin:6px 0" onclick="scanText()">✨ נתח תיאור עם Gemini</button>
       `:''}
 
       <p id="msg" style="margin:6px 0"><small>${esc(m.note||'')}</small></p>
 
-      <input id="i_n" placeholder="Meal name" value="${esc(m.n||'')}">
+      <input id="i_n" placeholder="שם הארוחה" value="${esc(m.n||'')}">
       <div class="grid" style="gap:6px">
-        <input id="i_k" type="number" placeholder="Calories" value="${esc(m.k??'')}">
-        <input id="i_p" type="number" placeholder="Protein (g)" value="${esc(m.p??'')}">
-        <input id="i_c" type="number" placeholder="Carbs (g)" value="${esc(m.c??'')}">
-        <input id="i_f" type="number" placeholder="Fat (g)" value="${esc(m.f??'')}">
-        <input id="i_fib" type="number" placeholder="Fiber (g)" value="${esc(m.fib??'')}">
-        <input id="i_sat" type="number" placeholder="Sat. Fat (g)" value="${esc(m.sat??'')}">
+        <input id="i_k" type="number" placeholder="קלוריות" value="${esc(m.k??'')}">
+        <input id="i_p" type="number" placeholder="חלבון (ג׳)" value="${esc(m.p??'')}">
+        <input id="i_c" type="number" placeholder="פחמימות (ג׳)" value="${esc(m.c??'')}">
+        <input id="i_f" type="number" placeholder="שומן (ג׳)" value="${esc(m.f??'')}">
+        <input id="i_fib" type="number" placeholder="סיבים (ג׳)" value="${esc(m.fib??'')}">
+        <input id="i_sat" type="number" placeholder="שומן רווי (ג׳)" value="${esc(m.sat??'')}">
       </div>
-      <input id="i_sug" type="number" placeholder="Added Sugar (g)" value="${esc(m.sug??'')}">
-      <input id="i_note" placeholder="Saved note (optional)" value="${esc(m.note||'')}">
-      <button class="btn-y" style="width:100%;margin-top:8px" onclick="addMeal()">Save to ${CATS[activeCat]}</button>
+      <input id="i_sug" type="number" placeholder="סוכר מוסף (ג׳)" value="${esc(m.sug??'')}">
+      <input id="i_note" placeholder="הערה שתישמר עם הארוחה (אופציונלי)" value="${esc(m.note||'')}">
+      <div class="row" style="margin-top:8px">
+        <button class="btn-y" style="flex:1" onclick="addMeal()">${editIdx!==null?'עדכן ארוחה':'שמור ל'+CATS[activeCat]}</button>
+        ${editIdx!==null?`<button class="btn-ghost" onclick="editIdx=null;draft=null;render()">ביטול</button>`:''}
+      </div>
     </div>
 
-    ${recents().length?`<div><small style="display:block;margin:6px 2px">Recent (quick add):</small>${recents().map((r,i)=>`<button class="chip" onclick="again(${i})">+ ${esc(r.n)}</button>`).join('')}</div>`:''}
+    ${recents().length?`<div><small style="display:block;margin:6px 2px">אחרונים (הוספה מהירה):</small>${recents().map((r,i)=>`<button class="chip" onclick="again(${i})">+ ${esc(r.n)}</button>`).join('')}</div>`:''}
 
-    <h2>Today's Meals</h2>
+    <h2>הארוחות של ${selectedDate===fmtKey()?'היום':selectedDate}</h2>
     ${Object.entries(CATS).map(([id,label])=>{
       const items=grouped[id];
       const kcal=Math.round(items.reduce((a,x)=>a+(+x.k||0),0));
       const prot=Math.round(items.reduce((a,x)=>a+(+x.p||0),0));
       return `<div class="card">
         <div class="meal-head">
-          <div><b>${label}</b> <small>· ${kcal} kcal · ${prot}P</small></div>
-          <button class="pill btn-ghost" onclick="activeCat='${id}';goTo(1);window.scrollTo({top:0,behavior:'smooth'})">+ Add</button>
+          <div><b>${label}</b> <small>· ${kcal} קק״ל · ${prot}P</small></div>
+          <button class="pill btn-ghost" onclick="activeCat='${id}';editIdx=null;goTo(1);window.scrollTo({top:0,behavior:'smooth'})">+ הוסף</button>
         </div>
         ${items.length?items.map(x=>`
           <div class="meal-item">
             <div style="flex:1;min-width:0">
               <b>${esc(x.n)}</b>
               <div class="macros-line">
-                <span style="color:var(--y)">${+x.k} kcal</span>
+                <span style="color:var(--y)">${+x.k} קק״ל</span>
                 <span>P:${+x.p}</span><span>C:${+x.c}</span><span>F:${+x.f}</span>
-                ${x.fib?`<span>Fib:${+x.fib}</span>`:''}
+                ${x.fib?`<span>סיבים:${+x.fib}</span>`:''}
               </div>
               ${x.note?`<div class="meal-note">${esc(x.note)}</div>`:''}
             </div>
-            <button class="pill" onclick="del('meals',${x.idx})">x</button>
+            <div class="meal-actions">
+              <button class="pill" onclick="startEdit(${x.idx})" aria-label="ערוך">✎</button>
+              <button class="pill" onclick="del('meals',${x.idx})" aria-label="מחק">✕</button>
+            </div>
           </div>
-        `).join(''):'<small>No items logged</small>'}
+        `).join(''):'<small>אין פריטים בקטגוריה זו</small>'}
       </div>`;
     }).join('')}`;
   },
 
   gym(){
     const d=day();
-    const presets=['DB Bench Press','Single-Arm DB Row','Goblet Squat','DB Shoulder Press','DB Curl','Overhead Triceps Ext.','Romanian Deadlift'];
+    const presets=['לחיצת חזה משקולת','חתירה ביד אחת','סקוואט גובלט','לחיצת כתפיים','כפיפת מרפקים','פשיטת מרפקים','דדליפט רומני'];
+    const totalVol=Math.round(d.sets.reduce((a,s)=>a+(+s.kg||0)*(+s.r||0),0));
     return `
-    <h2>Workout Log</h2>
+    ${dateBar()}
+    <h2>אימון ותרגילים</h2>
     <div class="card">
-      <input id="ex" placeholder="Exercise name" onchange="last()" list="exs">
+      <div class="row" style="margin-bottom:6px"><small>נפח אימון כולל</small><b style="color:var(--y)">${totalVol} ק״ג</b></div>
+      <input id="ex" placeholder="שם התרגיל" onchange="last()" list="exs">
       <datalist id="exs">${[...new Set([...presets,...Object.values(S.days).flatMap(x=>x.sets.map(s=>s.e))])].map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
       <small id="prev" style="display:block;min-height:18px;margin:2px 0"></small>
       <div class="row">
-        <input id="kg" type="number" placeholder="kg" value="12">
-        <input id="reps" type="number" placeholder="Reps">
+        <input id="kg" type="number" placeholder="ק״ג" value="12">
+        <input id="reps" type="number" placeholder="חזרות">
         <input id="rir" type="number" placeholder="RIR">
       </div>
       <div class="row" style="margin-top:8px">
-        <button class="btn-y" style="flex:1" onclick="addSet()">Log Set</button>
-        <button class="btn-ghost" onclick="rest(90)"><span id="t">90s Rest</span></button>
+        <button class="btn-y" style="flex:1" onclick="addSet()">שמור סט</button>
+        <button class="btn-ghost" onclick="rest(90)">⏱️ <span id="t">90ש׳ מנוחה</span></button>
       </div>
     </div>
-    ${d.sets.map((s,i)=>`<div class="card row"><span><b>${esc(s.e)}</b> · ${+s.kg} kg x ${+s.r} <small>RIR ${+s.rir}</small></span><button class="pill" onclick="del('sets',${i})">x</button></div>`).join('')||'<small>No sets logged today.</small>'}`;
+    ${d.sets.map((s,i)=>`<div class="card row"><span><b>${esc(s.e)}</b> · ${+s.kg} ק״ג × ${+s.r} <small>RIR ${+s.rir}</small></span><button class="pill" onclick="del('sets',${i})">✕</button></div>`).join('')||'<small>עדיין לא נרשמו סטים ביום זה.</small>'}`;
   },
 
   set(){
     const g=S.goal;
     const f=(l,x)=>`<small>${l}</small><input type="number" value="${+g[x]}" onchange="S.goal.${x}=+this.value;save()">`;
     return `
-    <h2>Strategy & Pace</h2>
+    <h2>מצב וקצב שבועי</h2>
     <div class="card">
       <div class="goal-modes">
         ${Object.entries(MODES).map(([k,l])=>`<button class="${g.mode==k?'on':''}" onclick="setGoalMode('${k}')">${l}</button>`).join('')}
       </div>
       <div class="slider-wrap">
-        <div class="row"><small>Weekly Rate</small><b style="color:var(--y)">${g.weeklyRate>0?'+':''}${g.weeklyRate} kg/wk</b></div>
+        <div class="row"><small>קצב שבועי רצוי</small><b style="color:var(--y)">${g.weeklyRate>0?'+':''}${g.weeklyRate} ק״ג/שבוע</b></div>
         <input type="range" min="-1" max="0.6" step="0.05" value="${g.weeklyRate}" oninput="S.goal.weeklyRate=+this.value;const r=recommendedTargets();S.goal.k=r.k;S.goal.p=r.p;S.goal.c=r.c;S.goal.f=r.f;save();render()">
       </div>
       <div class="row">
-        <div style="flex:1"><small>Base TDEE</small><input type="number" value="${+g.baseTdee}" onchange="S.goal.baseTdee=+this.value;save()"></div>
-        <div style="flex:1"><small>Calorie Target</small><input type="number" value="${+g.k}" onchange="S.goal.k=+this.value;save()"></div>
+        <div style="flex:1"><small>TDEE בסיסי</small><input type="number" value="${+g.baseTdee}" onchange="S.goal.baseTdee=+this.value;save()"></div>
+        <div style="flex:1"><small>יעד קלוריות</small><input type="number" value="${+g.k}" onchange="S.goal.k=+this.value;save()"></div>
       </div>
     </div>
 
-    <h2>Targets</h2>
+    <h2>יעדים אישיים</h2>
     <div class="card">
-      ${f('Protein (g)','p')}${f('Carbs (g)','c')}${f('Fat (g)','f')}${f('Water (ml)','w')}${f('Steps','steps')}
-      <small>Checklist tasks (separated by ;)</small>
+      ${f('חלבון (ג׳)','p')}${f('פחמימות (ג׳)','c')}${f('שומן (ג׳)','f')}${f('מים (מ״ל)','w')}${f('צעדים','steps')}
+      <small>משימות צ׳קליסט (מופרד ב- ;)</small>
       <input value="${esc(S.tasks.join('; '))}" onchange="S.tasks=this.value.split(';').map(s=>s.trim()).filter(Boolean);save()">
     </div>
-    <h2>Gemini AI API</h2>
+    <h2>חיבור AI (Gemini)</h2>
     <div class="card">
-      <small>Gemini API Key (stored locally in your browser only)</small>
+      <small>Gemini API Key (נשמר רק במכשיר שלך, לא בקוד)</small>
       <input type="password" placeholder="AIza..." value="${esc(S.api)}" onchange="S.api=this.value.trim();save()">
-      <small>Model</small>
+      <small>מודל</small>
       <input value="${esc(S.model)}" onchange="S.model=this.value.trim();save()">
     </div>
-    <h2>Backup & Data</h2>
+    <h2>גיבוי ונתונים</h2>
     <div class="card row">
-      <button class="btn-y" onclick="backup()">Export JSON</button>
-      <label class="btn-ghost" style="padding:11px 14px;border-radius:12px;cursor:pointer">Import JSON<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label>
+      <button class="btn-y" onclick="backup()">ייצוא גיבוי</button>
+      <label class="btn-ghost" style="padding:11px 14px;border-radius:12px;cursor:pointer">ייבוא גיבוי<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label>
     </div>`;
   }
 };
@@ -513,17 +507,17 @@ function animateBars(){
 }
 
 function renderNav(){
-  const nb=(idx,i,l,extra='')=>`<button class="${idx==tabIdx?'on':''} ${extra}" onclick="goTo(${idx})"><div style="font-size:1.15rem">${i}</div>${l}</button>`;
+  const nb=(idx,i,l)=>`<button class="${idx==tabIdx?'on':''}" onclick="goTo(${idx})"><div style="font-size:1.15rem">${i}</div>${l}</button>`;
   $('#nav').innerHTML=
-    nb(0,'▦','Dashboard','home-tab')+
+    nb(0,'▦','Dashboard')+
     nb(1,'🍽️','Food')+
-    `<button class="plus" aria-label="Snap Meal" onclick="foodMode='photo';goTo(1);setTimeout(()=>$('#page-food input[capture]')?.click(),120)">+</button>`+
+    `<button class="plus" aria-label="Snap Meal" onclick="foodMode='photo';editIdx=null;goTo(1);setTimeout(()=>$('#page-food input[capture]')?.click(),120)">+</button>`+
     nb(2,'🏋️','Workout')+
     nb(3,'⚙️','More');
 }
 
 function render(){
-  $('#streakBadge').textContent=`🔥 ${streak()}d`;
+  $('#streakBadge').textContent=`🔥 ${streak()} ימים`;
   $('#page-home').innerHTML=views.home();
   $('#page-food').innerHTML=views.food();
   $('#page-gym').innerHTML=views.gym();
@@ -555,7 +549,6 @@ function render(){
       if(!locked){tracking=false;return;}
     }
     dx=mx;
-    // Reversed visual drag offset
     let visual=-dx;
     if((tabIdx===0&&visual<0)||(tabIdx===TABS.length-1&&visual>0))visual*=0.28;
     positionPager(visual,false);
@@ -577,18 +570,33 @@ const done=()=>{save();render();navigator.vibrate?.(15)};
 function water(n){const d=day();d.water=Math.max(0,d.water+n);done()}
 function toggle(i){const d=day(),t=S.tasks[i];d.done=d.done.includes(t)?d.done.filter(x=>x!=t):[...d.done,t];done()}
 function setv(k,v){day()[k]=+v;done()}
-function del(k,i){day()[k].splice(i,1);done()}
+function del(k,i){if(k==='meals'&&editIdx===i){editIdx=null;draft=null}day()[k].splice(i,1);done()}
 function quickWeightPrompt(){goTo(0);setTimeout(()=>$('#weightInput')?.focus(),150)}
+
+function startEdit(idx){
+  const m=day().meals[idx];if(!m)return;
+  editIdx=idx;
+  activeCat=CATS[m.cat]?m.cat:'snacks';
+  foodMode='manual';
+  draft={...m,hint:''};
+  goTo(1);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
 
 function addMeal(){
   const m={cat:activeCat};
   for(const x of ['n','k','p','c','f','fib','sat','sug']){
-    m[x]=x=='n'?($('#i_n').value.trim()||'Meal'):num($('#i_'+x).value);
+    m[x]=x=='n'?($('#i_n').value.trim()||'ארוחה'):num($('#i_'+x).value);
   }
   const hint=$('#hint')?.value.trim()||'';
   const note=$('#i_note')?.value.trim()||'';
-  m.note=[note,hint&&!note.includes(hint)?`Note: ${hint}`:''].filter(Boolean).join(' · ');
-  day().meals.push(m);
+  m.note=[note,hint&&!note.includes(hint)?`הערת משתמש: ${hint}`:''].filter(Boolean).join(' · ');
+  if(editIdx!==null&&day().meals[editIdx]){
+    day().meals[editIdx]=m;
+    editIdx=null;
+  }else{
+    day().meals.push(m);
+  }
   draft=null;
   done();
 }
@@ -597,12 +605,12 @@ function again(i){day().meals.push({...recents()[i],cat:activeCat});done()}
 function addSet(){const e=$('#ex').value.trim();if(!e)return;day().sets.push({e,kg:+$('#kg').value,r:+$('#reps').value,rir:+$('#rir').value});done()}
 function last(){
   const e=$('#ex').value;
-  const h=Object.entries(S.days).sort().reverse().find(([k,d])=>k<key()&&d.sets.some(s=>s.e==e));
-  $('#prev').textContent=h?'Previous: '+h[1].sets.filter(s=>s.e==e).map(s=>s.kg+'x'+s.r).join(', '):'';
+  const h=Object.entries(S.days).sort().reverse().find(([k,d])=>k<curKey()&&d.sets.some(s=>s.e==e));
+  $('#prev').textContent=h?'אימון קודם: '+h[1].sets.filter(s=>s.e==e).map(s=>s.kg+'×'+s.r).join(', '):'';
 }
 function rest(s){
   clearInterval(timer);const end=Date.now()+s*1000;
-  timer=setInterval(()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1000));if($('#t'))$('#t').textContent=l?l+'s Rest':'Go!';if(!l){clearInterval(timer);navigator.vibrate?.([250,100,250])}},250);
+  timer=setInterval(()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1000));if($('#t'))$('#t').textContent=l?l+'ש׳':'יאללה סט!';if(!l){clearInterval(timer);navigator.vibrate?.([250,100,250])}},250);
 }
 
 const MEAL_SCHEMA_PROMPT=`You are a strict sports-nutrition estimator for meal logging.
@@ -610,8 +618,8 @@ Rules:
 1. Break down EVERY visible/mentioned component and estimate grams realistically.
 2. Account for hidden oil/butter, mayonnaise, sauces, and bread density.
 3. Compute kcal consistently from macros (4*p + 4*c + 9*f). Never return null, NaN, strings, or ranges in numeric fields.
-4. Keep "n" concise in natural English.
-5. Keep "note" in short English with assumed weights, hidden oil/sauce assumptions, and confidence ("High" / "Medium" / "Low").
+4. Keep "n" concise in natural Hebrew.
+5. Keep "note" in short Hebrew with assumed weights, hidden oil/sauce assumptions, and confidence ("גבוהה" / "בינונית" / "נמוכה").
 Return ONLY valid JSON: {"n":"string","k":number,"p":number,"c":number,"f":number,"fib":number,"sat":number,"sug":number,"note":"string"}`;
 
 async function callGemini(parts,isJson=true){
@@ -621,15 +629,15 @@ async function callGemini(parts,isJson=true){
     body:JSON.stringify({contents:[{parts}],generationConfig:isJson?{responseMimeType:'application/json'}:undefined})
   });
   const j=await res.json();
-  if(!res.ok)throw Error(j.error?.message||'Server error');
+  if(!res.ok)throw Error(j.error?.message||'שגיאת שרת');
   return j.candidates[0].content.parts.map(p=>p.text||'').join('');
 }
 
 async function scan(file){
   if(!file)return;
-  if(!S.api){$('#msg').innerHTML='<small style="color:#f87171">Add your Gemini API key in More</small>';return}
+  if(!S.api){$('#msg').innerHTML='<small style="color:#f87171">הוסף Gemini API key בלשונית More</small>';return}
   const hint=$('#hint')?.value.trim()||'';
-  $('#msg').innerHTML='<small style="color:var(--y)">Analyzing photo with Gemini...</small>';
+  $('#msg').innerHTML='<small style="color:var(--y)">מנתח תמונה עם Gemini Vision...</small>';
   try{
     const img=await createImageBitmap(file),r=Math.min(1,1024/Math.max(img.width,img.height));
     const cv=document.createElement('canvas');cv.width=img.width*r;cv.height=img.height*r;
@@ -640,39 +648,41 @@ User note: "${hint}"`},
       {inline_data:{mime_type:'image/jpeg',data:cv.toDataURL('image/jpeg',.78).split(',')[1]}}
     ],true));
     const p=num(raw.p),c=num(raw.c),f=num(raw.f);
-    draft={n:String(raw.n||'Meal').trim(),k:num(raw.k)||Math.round(p*4+c*4+f*9),p,c,f,fib:num(raw.fib),sat:num(raw.sat),sug:num(raw.sug),note:String(raw.note||'').trim(),hint};
+    editIdx=null;
+    draft={n:String(raw.n||'ארוחה').trim(),k:num(raw.k)||Math.round(p*4+c*4+f*9),p,c,f,fib:num(raw.fib),sat:num(raw.sat),sug:num(raw.sug),note:String(raw.note||'').trim(),hint};
     render();
-  }catch(e){$('#msg').innerHTML=`<small style="color:#f87171">Analysis failed: ${esc(e.message)}</small>`}
+  }catch(e){$('#msg').innerHTML=`<small style="color:#f87171">הניתוח נכשל: ${esc(e.message)}</small>`}
 }
 
 async function scanText(){
   const hint=$('#hint')?.value.trim()||'';
-  if(!hint){$('#msg').innerHTML='<small style="color:#f87171">Enter a meal description first</small>';return}
-  if(!S.api){$('#msg').innerHTML='<small style="color:#f87171">Add your Gemini API key in More</small>';return}
-  $('#msg').innerHTML='<small style="color:var(--y)">Estimating macros...</small>';
+  if(!hint){$('#msg').innerHTML='<small style="color:#f87171">כתוב תיאור ארוחה קודם</small>';return}
+  if(!S.api){$('#msg').innerHTML='<small style="color:#f87171">הוסף Gemini API key בלשונית More</small>';return}
+  $('#msg').innerHTML='<small style="color:var(--y)">מחשב מאקרו מהתיאור...</small>';
   try{
     const raw=JSON.parse(await callGemini([{text:`${MEAL_SCHEMA_PROMPT}
 Meal text: "${hint}"`}],true));
     const p=num(raw.p),c=num(raw.c),f=num(raw.f);
-    draft={n:String(raw.n||'Meal').trim(),k:num(raw.k)||Math.round(p*4+c*4+f*9),p,c,f,fib:num(raw.fib),sat:num(raw.sat),sug:num(raw.sug),note:String(raw.note||'').trim(),hint};
+    editIdx=null;
+    draft={n:String(raw.n||'ארוחה').trim(),k:num(raw.k)||Math.round(p*4+c*4+f*9),p,c,f,fib:num(raw.fib),sat:num(raw.sat),sug:num(raw.sug),note:String(raw.note||'').trim(),hint};
     render();
-  }catch(e){$('#msg').innerHTML=`<small style="color:#f87171">Analysis failed: ${esc(e.message)}</small>`}
+  }catch(e){$('#msg').innerHTML=`<small style="color:#f87171">הניתוח נכשל: ${esc(e.message)}</small>`}
 }
 
 async function askCoach(){
-  if(!S.api){S.coachInsight='Add your Gemini API key in More to get personalized coaching.';render();return}
+  if(!S.api){S.coachInsight='הוסף Gemini API Key בלשונית More כדי לקבל תובנת מאמן מותאמת.';render();return}
   coachLoading=true;render();
   try{
     const d=day(),rec=recommendedTargets();
-    const summary={mode:S.goal.mode,weeklyRate:S.goal.weeklyRate,goalKcal:S.goal.k,recommended:rec,today:{kcal:Math.round(sum(d,'k')),protein:Math.round(sum(d,'p')),water:d.water,steps:d.steps,weight:d.weight,streak:streak()}};
-    const txt=await callGemini([{text:`You are a MacroFactor-style nutrition coach. Give a concise 3-4 line actionable insight in English based on: ${JSON.stringify(summary)}`}],false);
+    const summary={date:curKey(),mode:S.goal.mode,weeklyRate:S.goal.weeklyRate,goalKcal:S.goal.k,recommended:rec,today:{kcal:Math.round(sum(d,'k')),protein:Math.round(sum(d,'p')),water:d.water,steps:d.steps,weight:d.weight,streak:streak()}};
+    const txt=await callGemini([{text:`אתה מאמן תזונה בסגנון MacroFactor. תן בעברית קצרה (עד 4 שורות תכליתיות) תובנה על ההתקדמות, הרכב הארוחות והתאמת קצב: ${JSON.stringify(summary)}`}],false);
     S.coachInsight=txt.trim();
-  }catch(e){S.coachInsight='Coach error: '+e.message}
+  }catch(e){S.coachInsight='שגיאה בהפקת תובנה: '+e.message}
   coachLoading=false;save();render();
 }
 
-function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,api:''},null,2)],{type:'application/json'}));a.download='macrosnap-'+key()+'.json';a.click()}
-async function restore(f){if(!f)return;try{const x=JSON.parse(await f.text());if(!x.days||!x.goal)throw 0;x.api=S.api;S=x;done()}catch{alert('Invalid backup file')}}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,api:''},null,2)],{type:'application/json'}));a.download='macrosnap-'+fmtKey()+'.json';a.click()}
+async function restore(f){if(!f)return;try{const x=JSON.parse(await f.text());if(!x.days||!x.goal)throw 0;x.api=S.api;S=x;done()}catch{alert('קובץ לא תקין')}}
 
 window.addEventListener('resize',()=>positionPager(0,false));
 navigator.serviceWorker?.register('sw.js');
