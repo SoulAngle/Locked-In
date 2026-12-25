@@ -1,2 +1,2 @@
-{"name":"FitMe","short_name":"FitMe","start_url":"./","display":"standalone","background_color":"#14163a","theme_color":"#14163a",
+{"name":"FitMe","short_name":"FitMe","start_url":"./","display":"standalone","background_color":"#141414","theme_color":"#141414",
 "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}

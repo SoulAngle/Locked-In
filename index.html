@@ -3,30 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14163a">
+<meta name="theme-color" content="#141414">
 <link rel="manifest" href="manifest.json">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <title>FitMe</title>
 <style>
-:root{--bg:#14163a;--card:#22255c;--ink:#f3f2ff;--dim:#a9a8d6;--p:#ff6b7a;--c:#ffc145;--f:#a78bfa;--w:#3ec6ff;--ok:#4fe0b0}
-*{box-sizing:border-box;margin:0;font-family:Rubik,system-ui,sans-serif}
-body{background:var(--bg);color:var(--ink);padding:calc(16px + env(safe-area-inset-top)) 14px 100px;max-width:520px;margin:auto}
-h2{font-size:1.1rem;margin:18px 0 8px}
-.card{background:var(--card);border-radius:20px;padding:14px;margin-bottom:10px}
+:root{--bg:#141414;--card:#202020;--line:#303030;--ink:#fff;--dim:#9a9a9a;--k:#6aa3f8;--p:#ff8661;--f:#ffd15c;--c:#5cba87;--w:#4cc3ee;--v:#a98bf0;--ok:#5cba87;color-scheme:dark}
+*{box-sizing:border-box;margin:0;font-family:'DM Sans',Rubik,system-ui,sans-serif}
+body{background:var(--bg);color:var(--ink);padding:calc(16px + env(safe-area-inset-top)) 14px 110px;max-width:520px;margin:auto}
+h2{font-size:1.25rem;margin:22px 4px 10px}
+.card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:10px;animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:scale(.98)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .card{display:flex;flex-direction:column;gap:8px;min-width:0}
+.grid svg{width:100%;height:56px}
+.foot{border-top:1px solid var(--line);padding-top:8px;margin-top:auto;font-size:1.1rem}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
 small{color:var(--dim)}
-button,input{font-size:1rem;border:0;border-radius:12px;padding:11px;color:var(--ink);background:#343884;min-width:0}
+button,input{font-size:1rem;border:0;border-radius:999px;padding:11px 16px;color:var(--ink);background:#333;min-width:0}
 button{font-weight:600;transition:transform .12s}
 button:active{transform:scale(.93)}
-.main{background:var(--p);color:#22081a}
-input{width:100%;margin:4px 0}
-.ring{display:block;margin:auto;width:230px}
-.ring circle{fill:none;stroke-width:9;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
-.done{text-decoration:line-through;color:var(--ok)}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-nav button{flex:1;background:none}
-nav .on{background:#343884}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.main{background:#fff;color:#111}
+input{width:100%;margin:4px 0;border-radius:10px}
+.bar{position:relative;background:#333;height:10px;margin:6px 0 12px}
+.bar i{display:block;height:100%;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.bar:after{content:'';position:absolute;inset-inline-start:80%;top:-3px;bottom:-3px;width:3px;background:#777}
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;direction:ltr}
+.dots i{aspect-ratio:1;background:#333;border-radius:2px}
+.done{text-decoration:line-through;color:var(--dim)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;align-items:center;background:var(--card);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;color:var(--dim);font-size:.75rem;padding:6px 0}
+nav .on{color:#fff}
+nav .plus{flex:0 0 54px;height:54px;background:#fff;color:#111;font-size:2rem;font-weight:400;padding:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -54,18 +63,33 @@ function tdee(){
  const intake=e.reduce((a,x)=>a+sum(x[1],'k'),0)/e.length;
  return Math.round(intake-(w.at(-1)[1].weight-w[0][1].weight)*7700/span)+' קק״ל ביום (הערכה)';
 }
-const ring=(r,col,v,g)=>{const len=2*Math.PI*r;return `<circle cx="100" cy="100" r="${r}" stroke="${col}" opacity=".18"/><circle class="arc" cx="100" cy="100" r="${r}" stroke="${col}" stroke-dasharray="${len}" stroke-dashoffset="${len}" data-to="${len*(1-Math.min(v/g,1))}"/>`};
+ 
 const recents=()=>[...new Map(Object.values(S.days).flatMap(x=>x.meals).map(x=>[x.n,x])).values()].slice(-6);
 
+const past=n=>[...Array(n)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(n-1-i));return S.days[key(d)]});
+function spark(a,col){if(a.length<2)return '<small>אין מספיק נתונים</small>';
+ const lo=Math.min(...a),r=Math.max(...a)-lo||1,pt=a.map((v,i)=>[6+i*148/(a.length-1),48-(v-lo)/r*40]);
+ return `<svg viewBox="0 0 160 56"><polyline fill="none" stroke="${col}" stroke-width="2.5" points="${pt.join(' ')}"/>${pt.slice(-7).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#202020" stroke="${col}" stroke-width="2"/>`).join('')}</svg>`}
+function macros(){const w=past(7).map(d=>d?[sum(d,'p')*4,sum(d,'f')*9,sum(d,'c')*4]:[0,0,0]),max=Math.max(S.goal.k,...w.map(a=>a[0]+a[1]+a[2]))||1;
+ return `<svg viewBox="0 0 160 56" preserveAspectRatio="none">${w.map((a,i)=>{let y=56;return a.map((v,j)=>{const h=v/max*56;y-=h;return `<rect x="${i*23+3}" y="${y}" width="16" height="${h}" fill="${['#ff8661','#ffd15c','#5cba87'][j]}"/>`}).join('')}).join('')}</svg>`}
+const dots=(test,col)=>`<div class="dots">${past(30).map(d=>`<i style="${d&&test(d)?'background:'+col:''}"></i>`).join('')}</div>`;
+const trend=()=>{let t;return Object.entries(S.days).sort().filter(e=>e[1].weight).slice(-30).map(e=>t=t===undefined?e[1].weight:t+.25*(e[1].weight-t))};
+const card=(title,sub,body,foot='')=>`<div class="card"><div><b>${title}</b><br><small>${sub}</small></div>${body}${foot?`<div class="foot">${foot}</div>`:''}</div>`;
+const bar=(l,v,g,col)=>`<div class="row"><span>${l}</span><small>${v} / ${g}</small></div><div class="bar"><i class="arc" style="background:${col}" data-to="${Math.min(v/(g||1)*80,100)}%"></i></div>`;
+
 const views={
-home(){const d=day(),g=S.goal,v=x=>Math.round(sum(d,x));
- return `<div class="row"><h2>היום</h2><b>🔥 ${streak()} ימים</b></div>
- <div class="card"><svg class="ring" viewBox="0 0 200 200">${ring(90,'#4fe0b0',v('k'),g.k)}${ring(77,'#ff6b7a',v('p'),g.p)}${ring(64,'#ffc145',v('c'),g.c)}${ring(51,'#a78bfa',v('f'),g.f)}
- <text x="100" y="102" text-anchor="middle" fill="#fff" font-size="28" font-weight="800">${g.k-v('k')}</text><text x="100" y="120" text-anchor="middle" fill="#a9a8d6" font-size="11">קק״ל נשארו</text></svg>
- <div class="row"><b style="color:var(--p)">חלבון ${v('p')}/${g.p}</b><b style="color:var(--c)">פחמ׳ ${v('c')}/${g.c}</b><b style="color:var(--f)">שומן ${v('f')}/${g.f}</b></div></div>
- <div class="card"><div class="row"><b style="color:var(--w)">💧 ${d.water}/${g.w} מ״ל</b><span><button onclick="water(250)">+250</button> <button onclick="water(500)">+500</button> <button onclick="water(-250)">−</button></span></div></div>
+home(){const d=day(),g=S.goal,v=x=>Math.round(sum(d,x)),t=trend(),kc=past(7).filter(x=>x&&x.meals.length).map(x=>sum(x,'k'));
+ return `<div class="row"><h2>לוח בקרה</h2><b>🔥 ${streak()} ימים</b></div>
+ <div class="card">${bar('קלוריות',v('k'),g.k,'var(--k)')}${bar('חלבון',v('p'),g.p,'var(--p)')}${bar('שומן',v('f'),g.f,'var(--f)')}${bar('פחמימות',v('c'),g.c,'var(--c)')}<small>נשארו ${g.k-v('k')} קק״ל</small></div>
+ <h2>תובנות</h2><div class="grid">
+ ${card('קלוריות','7 ימים אחרונים',spark(kc,'var(--p)'),`${v('k')} <small>קק״ל היום</small>`)}
+ ${card('מגמת משקל','30 שקילות',spark(t,'var(--v)'),t.length?`${t.at(-1).toFixed(1)} <small>ק״ג</small>`:'—')}
+ ${card('מאקרו','7 ימים אחרונים',macros(),`${v('k')} <small>קק״ל</small>`)}
+ ${card('TDEE','הוצאה קלורית',`<small>${tdee()}</small>`)}</div>
+ <h2>הרגלים</h2><div class="grid">${card('שקילה','30 ימים',dots(x=>x.weight,'var(--c)'))}${card('תיעוד אוכל','30 ימים',dots(x=>x.meals.length,'var(--k)'))}</div>
+ <div class="card"><div class="row"><b style="color:var(--w)">💧 ${d.water}/${g.w}</b><span><button onclick="water(250)">+250</button> <button onclick="water(500)">+500</button> <button onclick="water(-250)">−</button></span></div></div>
  <h2>צ׳קליסט</h2><div class="card">${S.tasks.map((t,i)=>`<p onclick="toggle(${i})" style="padding:9px 0" class="${d.done.includes(t)?'done':''}">${d.done.includes(t)?'✅':'⬜'} ${esc(t)}</p>`).join('')}</div>
- <div class="card">👟 צעדים<input type="number" value="${d.steps||''}" onchange="setv('steps',this.value)">⚖️ משקל (ק״ג)<input type="number" step="0.1" value="${d.weight||''}" onchange="setv('weight',this.value)"><small>TDEE: ${tdee()}</small></div>`},
+ <div class="card">👟 צעדים<input type="number" value="${d.steps||''}" onchange="setv('steps',this.value)">⚖️ משקל (ק״ג)<input type="number" step="0.1" value="${d.weight||''}" onchange="setv('weight',this.value)"></div>`},
 food(){const d=day(),m=draft||{};
  return `<h2>ארוחה חדשה</h2><div class="card">
  <label class="main" style="display:block;text-align:center;padding:14px;border-radius:12px">📷 צלם ארוחה<input type="file" accept="image/*" capture="environment" hidden onchange="scan(this.files[0])"></label>
@@ -87,8 +111,9 @@ set(){const f=(l,x)=>`${l}<input type="number" value="${+S.goal[x]}" onchange="S
 };
 function render(){
  $('#app').innerHTML=views[tab]();
- $('#nav').innerHTML=[['home','🏠 היום'],['food','🍽️ אוכל'],['gym','🏋️ אימון'],['set','⚙️ הגדרות']].map(([t,l])=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';render()">${l}</button>`).join('');
- requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.arc').forEach(a=>a.style.strokeDashoffset=a.dataset.to)));
+ const nb=([t,i,l])=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';render()">${i}<br>${l}</button>`;
+ $('#nav').innerHTML=nb(['home','▦','לוח'])+nb(['food','🍎','אוכל'])+`<button class="plus" aria-label="צלם ארוחה" onclick="tab='food';render();$('input[capture]').click()">+</button>`+nb(['gym','🏋️','אימון'])+nb(['set','⋯','עוד']);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.arc').forEach(a=>a.style.width=a.dataset.to)));
 }
 const done=()=>{save();render();navigator.vibrate?.(15)};
 function water(n){const d=day();d.water=Math.max(0,d.water+n);done()}
