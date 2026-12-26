@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=13" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=13">
+<link rel="icon" href="icon.svg?v=14" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=14">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
@@ -149,18 +149,29 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .api-off{background:rgba(248,113,113,.12);color:#f87171;border-color:rgba(248,113,113,.35)}
 
 /* Bottom nav: LTR English labels, NO highlighted box behind Dashboard */
-nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:auto;display:flex;align-items:center;background:#090909;border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom));z-index:20;direction:ltr}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:auto;display:flex;align-items:center;background:#090909;border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom));z-index:20;direction:rtl}
 nav button{flex:1;background:transparent;color:#8e8e8e;font-size:.72rem;padding:6px 0;border-radius:11px;position:relative}
 nav button.on{color:var(--y)}
 nav button.on::after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:999px;background:var(--y)}
 nav .plus{flex:0 0 54px;height:54px;border-radius:999px;background:#111;color:var(--y);border:1px solid rgba(250,204,21,.45);font-size:1.95rem;font-weight:700;padding:0;margin-top:-18px;box-shadow:0 8px 22px rgba(0,0,0,.55)}
 nav .plus::after{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.photo-preview{display:flex;align-items:center;gap:10px;background:#101010;border:1px solid rgba(250,204,21,.3);border-radius:12px;padding:8px;margin:8px 0}
+.photo-preview img{width:58px;height:58px;object-fit:cover;border-radius:9px;flex-shrink:0}
+.photo-preview-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ask-box{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ask-row{display:flex;gap:6px;align-items:center}
+.ask-row input{margin:0;flex:1}
+.ask-row button{white-space:nowrap;padding:11px 14px}
+.rest-card{text-align:center;padding:18px 12px;border-radius:14px;background:#111;border:1px dashed rgba(250,204,21,.35)}
+.rest-card b{font-size:1.08rem;color:var(--y);display:block;margin-bottom:4px}
+.rest-tips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
 </style>
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=13" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="brand"><img src="icon.svg?v=14" alt="MacroSnap"><span>MacroSnap</span></div>
   <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
@@ -212,6 +223,9 @@ if(savedApi&&!S.api)S.api=savedApi;
 if(!S.model||S.model==='gemini-flash-latest'||S.model==='gemini-2.5-flash')S.model='gemini-3.5-flash-lite';
 let tabIdx=0,activeCat='breakfast',foodMode='photo',draft=null,editIdx=null,selectedDate=fmtKey(),timer=null,coachLoading=false;
 let insightRange=30;
+let lastPhotoData=null;
+let qaFood={q:'',a:'',loading:false};
+let qaGym={q:'',a:'',loading:false};
 let activeWorkoutTpl='auto';
 
 const WORKOUT_TEMPLATES={
@@ -257,7 +271,7 @@ function detectWorkoutForDate(dateStr){
   const dow=new Date(dateStr+'T12:00:00').getDay();
   if(WORKOUT_TEMPLATES.A.days.includes(dow))return 'A';
   if(WORKOUT_TEMPLATES.B.days.includes(dow))return 'B';
-  return 'A';
+  return 'REST';
 }
 
 function getEffectiveWorkoutKey(){
@@ -450,11 +464,12 @@ const save=()=>{
 const sum=(d,x)=>d.meals.reduce((a,m)=>a+(+m[x]||0),0);
 const ok=d=>d&&S.tasks.length>0&&d.done.filter(t=>S.tasks.includes(t)).length>=Math.ceil(S.tasks.length*.8);
 
+const hasAnyActivity=d=>d&&((d.meals&&d.meals.length>0)||(d.sets&&d.sets.length>0)||(d.water>0)||(d.steps>0)||(d.weight>0)||(d.done&&d.done.length>0));
 function streak(){
   let n=0,d=new Date();
-  if(!ok(S.days[fmtKey(d)]))d.setDate(d.getDate()-1);
-  while(ok(S.days[fmtKey(d)])){n++;d.setDate(d.getDate()-1)}
-  return n;
+  if(!hasAnyActivity(S.days[fmtKey(d)]))d.setDate(d.getDate()-1);
+  while(hasAnyActivity(S.days[fmtKey(d)])){n++;d.setDate(d.getDate()-1)}
+  return Math.max(1,n);
 }
 
 function calcAdaptiveTdee(){
@@ -656,6 +671,18 @@ const views={
         <button class="btn-y" style="width:100%;margin:6px 0" onclick="scanText()">✨ נתח תיאור עם Gemini</button>
       `:''}
 
+      ${lastPhotoData?`
+        <div class="photo-preview">
+          <img src="${lastPhotoData}" alt="תמונת מנה">
+          <div class="photo-preview-info">
+            <small>אפשר לערוך את ההערה למעלה ולנתח שוב את אותה תמונה:</small>
+            <div class="row" style="gap:6px">
+              <button class="pill btn-y" style="flex:1" onclick="reanalyzeLastPhoto()">עדכן ניתוח עם ההערה</button>
+              <button class="pill btn-ghost" onclick="lastPhotoData=null;render()">הסר</button>
+            </div>
+          </div>
+        </div>
+      `:''}
       <p id="msg" style="margin:6px 0"><small>${esc(m.note||'')}</small></p>
 
       <input id="i_n" placeholder="שם הארוחה" value="${esc(m.n||'')}">
@@ -676,6 +703,18 @@ const views={
     </div>
 
     ${recents().length?`<div><small style="display:block;margin:6px 2px">אחרונים (הוספה מהירה):</small>${recents().map((r,i)=>`<button class="chip" onclick="again(${i})">+ ${esc(r.n)}</button>`).join('')}</div>`:''}
+
+    <h2>שאל את מאמן התזונה (Gemini)</h2>
+    <div class="card coach-card">
+      <small>שאל כל שאלה על הארוחות של היום, החלבון, תחליפים או תכנון התפריט:</small>
+      <div class="ask-box">
+        <div class="ask-row">
+          <input id="qaFoodInput" placeholder="למשל: מה כדאי לאכול בערב כדי להשלים חלבון?" value="${esc(qaFood.q)}">
+          <button class="btn-y" onclick="askFoodCoach()">${qaFood.loading?'...':'שאל'}</button>
+        </div>
+        ${qaFood.a?`<div class="coach-out">${esc(qaFood.a)}</div>`:''}
+      </div>
+    </div>
 
     <h2>הארוחות של ${selectedDate===fmtKey()?'היום':selectedDate}</h2>
     ${Object.entries(CATS).map(([id,label])=>{
@@ -724,24 +763,49 @@ const views={
     <h2>תוכנית אימון (ללא AI)</h2>
     <div class="card">
       <div class="tpl-tabs">
-        <button class="${activeWorkoutTpl==='auto'?'on':''}" onclick="activeWorkoutTpl='auto';render()">אוטומטי (${autoKey})</button>
+        <button class="${activeWorkoutTpl==='auto'?'on':''}" onclick="activeWorkoutTpl='auto';render()">אוטומטי (${autoKey==='REST'?'יום מנוחה':autoKey})</button>
         <button class="${activeWorkoutTpl==='A'?'on':''}" onclick="activeWorkoutTpl='A';render()">Workout A (א׳/ה׳)</button>
         <button class="${activeWorkoutTpl==='B'?'on':''}" onclick="activeWorkoutTpl='B';render()">Workout B (ג׳/ו׳)</button>
       </div>
-      <div class="row" style="margin-bottom:8px">
-        <small>${tpl.title}</small>
-        <button class="pill btn-y" onclick="applyWorkoutTemplate(activeWorkoutTpl)">הוסף אימון מלא</button>
-      </div>
-      <div>
-        ${tpl.exercises.map((ex,idx)=>`
-          <div class="ex-row">
-            <div>
-              <b>${esc(ex.e)}</b>
-              <div class="ex-meta">${MUSCLE_LABELS[ex.muscle]||ex.muscle} · ${ex.sets}×${ex.reps} · RIR ${ex.rir}</div>
-            </div>
-            <button class="pill btn-ghost" onclick="addSingleTemplateExercise('${effKey}',${idx})">+ הוסף</button>
+      ${effKey==='REST'?`
+        <div class="rest-card">
+          <b>🛋️ יום מנוחה והתאוששות</b>
+          <small>היום לא משובץ אימון A או B. תן לשרירים להתאושש ושמור על תנועה קלה.</small>
+          <div class="rest-tips">
+            <span class="tag">👟 יעד צעדים</span>
+            <span class="tag">💧 שתיית מים</span>
+            <span class="tag">🥩 יעד חלבון</span>
+            <span class="tag">🧘 מתיחות 10 דק׳</span>
           </div>
-        `).join('')}
+        </div>
+      `:`
+        <div class="row" style="margin-bottom:8px">
+          <small>${tpl.title}</small>
+          <button class="pill btn-y" onclick="applyWorkoutTemplate(activeWorkoutTpl)">הוסף אימון מלא</button>
+        </div>
+        <div>
+          ${tpl.exercises.map((ex,idx)=>`
+            <div class="ex-row">
+              <div>
+                <b>${esc(ex.e)}</b>
+                <div class="ex-meta">${MUSCLE_LABELS[ex.muscle]||ex.muscle} · ${ex.sets}×${ex.reps} · RIR ${ex.rir}</div>
+              </div>
+              <button class="pill btn-ghost" onclick="addSingleTemplateExercise('${effKey}',${idx})">+ הוסף</button>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+
+    <h2>שאל את מאמן האימונים (Gemini)</h2>
+    <div class="card coach-card">
+      <small>שאל על טכניקה, עומסים, החלפת תרגיל או התאוששות:</small>
+      <div class="ask-box">
+        <div class="ask-row">
+          <input id="qaGymInput" placeholder="למשל: איך להתקדם ב-Overhead press עם משקולת 12 ק״ג?" value="${esc(qaGym.q)}">
+          <button class="btn-y" onclick="askGymCoach()">${qaGym.loading?'...':'שאל'}</button>
+        </div>
+        ${qaGym.a?`<div class="coach-out">${esc(qaGym.a)}</div>`:''}
       </div>
     </div>
 
@@ -983,6 +1047,17 @@ function paintTimer(){
   if($('#t'))$('#t').textContent=timerState.active?`${left}ש׳`:(timerState.done?'יאללה סט!':'90ש׳ מנוחה');
 }
 
+function playTimerBeep(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type='sine';osc.frequency.value=880;
+    g.gain.setValueAtTime(0.08,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.35);
+    osc.connect(g);g.connect(ctx.destination);
+    osc.start();osc.stop(ctx.currentTime+0.35);
+  }catch{}
+}
 function startTimer(sec){
   const s=Math.max(5,Math.min(3600,parseInt(sec,10)||90));
   clearInterval(timer);
@@ -1002,6 +1077,7 @@ function startTimer(sec){
       timerState.done=true;
       paintTimer();
       navigator.vibrate?.([250,100,250]);
+      playTimerBeep();
       return;
     }
     paintTimer();
@@ -1053,6 +1129,18 @@ async function callGemini(parts,isJson=true){
   }
 }
 
+async function analyzeDataUrl(dataUrl,hint){
+  const raw=JSON.parse(await callGemini([
+    {text:`${MEAL_SCHEMA_PROMPT}
+User note: "${hint}"`},
+    {inline_data:{mime_type:'image/jpeg',data:dataUrl.split(',')[1]}}
+  ],true));
+  const p=num(raw.p),c=num(raw.c),f=num(raw.f);
+  editIdx=null;
+  draft={n:String(raw.n||'ארוחה').trim(),k:num(raw.k)||Math.round(p*4+c*4+f*9),p,c,f,fib:num(raw.fib),sat:num(raw.sat),sug:num(raw.sug),note:String(raw.note||'').trim(),hint};
+  render();
+}
+
 async function scan(file){
   if(!file)return;
   if(!S.api){$('#msg').innerHTML='<small style="color:#f87171">הוסף Gemini API key בלשונית More</small>';return}
@@ -1062,16 +1150,55 @@ async function scan(file){
     const img=await createImageBitmap(file),r=Math.min(1,1024/Math.max(img.width,img.height));
     const cv=document.createElement('canvas');cv.width=img.width*r;cv.height=img.height*r;
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-    const raw=JSON.parse(await callGemini([
-      {text:`${MEAL_SCHEMA_PROMPT}
-User note: "${hint}"`},
-      {inline_data:{mime_type:'image/jpeg',data:cv.toDataURL('image/jpeg',.78).split(',')[1]}}
-    ],true));
-    const p=num(raw.p),c=num(raw.c),f=num(raw.f);
-    editIdx=null;
-    draft={n:String(raw.n||'ארוחה').trim(),k:num(raw.k)||Math.round(p*4+c*4+f*9),p,c,f,fib:num(raw.fib),sat:num(raw.sat),sug:num(raw.sug),note:String(raw.note||'').trim(),hint};
-    render();
+    lastPhotoData=cv.toDataURL('image/jpeg',.78);
+    await analyzeDataUrl(lastPhotoData,hint);
   }catch(e){$('#msg').innerHTML=`<small style="color:#f87171">הניתוח נכשל: ${esc(e.message)}</small>`}
+}
+
+async function reanalyzeLastPhoto(){
+  if(!lastPhotoData)return;
+  if(!S.api){$('#msg').innerHTML='<small style="color:#f87171">הוסף Gemini API key בלשונית More</small>';return}
+  const hint=$('#hint')?.value.trim()||'';
+  $('#msg').innerHTML='<small style="color:var(--y)">מעדכן ניתוח לפי ההערה החדשה...</small>';
+  try{
+    await analyzeDataUrl(lastPhotoData,hint);
+  }catch(e){$('#msg').innerHTML=`<small style="color:#f87171">העדכון נכשל: ${esc(e.message)}</small>`}
+}
+
+async function askFoodCoach(){
+  const inp=$('#qaFoodInput');
+  const q=(inp?.value||'').trim();
+  if(!q)return;
+  qaFood.q=q;
+  if(!S.api){qaFood.a='הוסף Gemini API Key בלשונית More כדי לשאול שאלות.';render();return}
+  qaFood.loading=true;render();
+  try{
+    const d=day(),g=S.goal;
+    const ctx={date:selectedDate,goal:g,todayTotals:{kcal:Math.round(sum(d,'k')),protein:Math.round(sum(d,'p')),carbs:Math.round(sum(d,'c')),fat:Math.round(sum(d,'f'))},meals:d.meals.map(m=>({n:m.n,k:m.k,p:m.p,cat:m.cat}))};
+    const txt=await callGemini([{text:`אתה מאמן ומנחה תזונה. ענה בעברית קצרה, ברורה ותכליתית (עד 5 שורות) על שאלת המשתמש בהתחשב בנתוני היום.
+נתוני היום: ${JSON.stringify(ctx)}
+שאלה: ${q}`}],false);
+    qaFood.a=txt.trim();
+  }catch(e){qaFood.a='שגיאה: '+e.message}
+  qaFood.loading=false;render();
+}
+
+async function askGymCoach(){
+  const inp=$('#qaGymInput');
+  const q=(inp?.value||'').trim();
+  if(!q)return;
+  qaGym.q=q;
+  if(!S.api){qaGym.a='הוסף Gemini API Key בלשונית More כדי לשאול שאלות.';render();return}
+  qaGym.loading=true;render();
+  try{
+    const d=day(),eff=getEffectiveWorkoutKey();
+    const ctx={date:selectedDate,workout:eff,setsToday:d.sets,totalVolume:Math.round(d.sets.reduce((a,s)=>a+(+s.kg||0)*(+s.r||0),0))};
+    const txt=await callGemini([{text:`אתה מאמן כושר מקצועי. ענה בעברית קצרה, ברורה ומעשית (עד 5 שורות) על שאלת המשתמש בהתחשב באימון היום.
+נתוני האימון: ${JSON.stringify(ctx)}
+שאלה: ${q}`}],false);
+    qaGym.a=txt.trim();
+  }catch(e){qaGym.a='שגיאה: '+e.message}
+  qaGym.loading=false;render();
 }
 
 async function scanText(){
