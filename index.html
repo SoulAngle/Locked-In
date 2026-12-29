@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=14" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=14">
+<link rel="icon" href="icon.svg?v=15" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=15">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
@@ -167,11 +167,23 @@ nav .plus::after{display:none}
 .rest-card{text-align:center;padding:18px 12px;border-radius:14px;background:#111;border:1px dashed rgba(250,204,21,.35)}
 .rest-card b{font-size:1.08rem;color:var(--y);display:block;margin-bottom:4px}
 .rest-tips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+
+.rank-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rank-card{background:#101010;border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:3px}
+.rank-badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:.72rem;font-weight:800;width:fit-content}
+.rank-s{background:rgba(250,204,21,.2);color:var(--y);border:1px solid rgba(250,204,21,.5)}
+.rank-a{background:rgba(248,113,113,.18);color:#f87171;border:1px solid rgba(248,113,113,.45)}
+.rank-b{background:rgba(96,165,250,.18);color:#60a5fa;border:1px solid rgba(96,165,250,.45)}
+.rank-c{background:rgba(74,222,128,.16);color:#4ade80;border:1px solid rgba(74,222,128,.4)}
+.rank-d{background:#1d1d1d;color:var(--dim);border:1px solid var(--line)}
+.day-pills{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}
+.day-pills button{padding:7px 2px;font-size:.75rem;border-radius:9px;background:var(--card2);color:var(--dim);border:1px solid var(--line)}
+.day-pills button.on{background:var(--y);color:#111;font-weight:700}
 </style>
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=14" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="brand"><img src="icon.svg?v=15" alt="MacroSnap"><span>MacroSnap</span></div>
   <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
@@ -218,6 +230,9 @@ function loadSavedState(){
 }
 let S=loadSavedState()||JSON.parse(JSON.stringify(DEFAULT_STATE));
 S.goal={...DEFAULT_STATE.goal,...(S.goal||{})};
+if(typeof S.includeStepsInTdee!=='boolean')S.includeStepsInTdee=true;
+if(!S.checklistByDay||typeof S.checklistByDay!=='object')S.checklistByDay={};
+activeCat=autoMealCategory();
 const savedApi=(localStorage.getItem('macrosnap_api')||sessionStorage.getItem('macrosnap_api')||S.api||'').trim();
 if(savedApi&&!S.api)S.api=savedApi;
 if(!S.model||S.model==='gemini-flash-latest'||S.model==='gemini-2.5-flash')S.model='gemini-3.5-flash-lite';
@@ -226,6 +241,46 @@ let insightRange=30;
 let lastPhotoData=null;
 let qaFood={q:'',a:'',loading:false};
 let qaGym={q:'',a:'',loading:false};
+let checklistDay=new Date().getDay();
+
+const DAY_NAMES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+
+function autoMealCategory(){
+  const h=new Date().getHours();
+  if(h<12)return 'breakfast';
+  if(h<18)return 'lunch';
+  return 'dinner';
+}
+
+function getChecklistForDow(dow){
+  if(!S.checklistByDay||typeof S.checklistByDay!=='object')S.checklistByDay={};
+  const base=Array.isArray(S.goals)?S.goals:['אימון','10,000 צעדים','חלבון','מים','שינה 7+ ש'];
+  if(!Array.isArray(S.checklistByDay[dow])){
+    S.checklistByDay[dow]=base.slice();
+  }
+  return S.checklistByDay[dow];
+}
+
+function getMuscleXpMap(){
+  const map={chest:0,back:0,shoulders:0,biceps:0,triceps:0,core:0,quads:0,hamstrings:0,calves:0};
+  for(const d of Object.values(S.days||{})){
+    for(const s of (d.sets||[])){
+      const m=inferMuscle(s.e);
+      const xp=Math.max(10,Math.round(((+s.kg||12)*Math.max(1,+s.r||10))/10));
+      if(m.muscle&&map[m.muscle]!==undefined)map[m.muscle]+=xp;
+      if(m.sec&&map[m.sec]!==undefined)map[m.sec]+=Math.round(xp*0.4);
+    }
+  }
+  return map;
+}
+
+function rankFromXp(xp){
+  if(xp>=1200)return {tier:'S',cls:'rank-s',label:'S · אלוף'};
+  if(xp>=700)return {tier:'A',cls:'rank-a',label:'A · מתקדם'};
+  if(xp>=350)return {tier:'B',cls:'rank-b',label:'B · יציב'};
+  if(xp>=120)return {tier:'C',cls:'rank-c',label:'C · מתפתח'};
+  return {tier:'D',cls:'rank-d',label:'D · מתחיל'};
+}
 let activeWorkoutTpl='auto';
 
 const WORKOUT_TEMPLATES={
@@ -473,16 +528,21 @@ function streak(){
 }
 
 function calcAdaptiveTdee(){
-  const l=Object.entries(S.days).sort().slice(-28);
-  const w=l.filter(e=>e[1].weight),e=l.filter(e=>e[0]<fmtKey()&&e[1].meals.length);
-  if(w.length<2||e.length<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'צריך 3+ ימי אוכל ו-2+ שקילות'};
-  const span=Math.max(1,(new Date(w.at(-1)[0])-new Date(w[0][0]))/864e5);
-  if(span<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'צריך הפרש שקילות גדול יותר'};
-  const intake=e.reduce((a,x)=>a+sum(x[1],'k'),0)/e.length;
-  const est=Math.round(intake-(w.at(-1)[1].weight-w[0][1].weight)*7700/span);
-  return {value:Math.max(1400,Math.min(4800,est)),calibrated:true,reason:'מכויל לפי מגמה ותזונה'};
+  const base=S.goal.baseTdee||2650;
+  const days=Object.keys(S.days).sort();
+  const e=days.map(k=>({k,kcal:sum(S.days[k],'k'),w:S.days[k].weight,steps:S.days[k].steps||0})).filter(x=>x.kcal>0&&x.w>0);
+  if(e.length<2)return {value:base,calibrated:false,reason:'צריך 2+ ימי אוכל ושקילה'};
+  const first=e[0],last=e.at(-1);
+  const span=Math.max(1,(new Date(last.k+'T12:00:00')-new Date(first.k+'T12:00:00'))/86400000);
+  if(span<3)return {value:base,calibrated:false,reason:'צריך הפרש שקילות גדול יותר'};
+  const avgIn=e.reduce((a,x)=>a+x.kcal,0)/e.length;
+  const deltaKg=last.w-first.w;
+  const rawTdee=avgIn-(deltaKg*7700)/span;
+  const avgSteps=e.reduce((a,x)=>a+x.steps,0)/e.length;
+  const stepAdj=S.includeStepsInTdee?Math.round((avgSteps-7000)*0.035):0;
+  const val=Math.max(1400,Math.min(4800,Math.round(rawTdee+stepAdj)));
+  return {value:val,calibrated:true,reason:S.includeStepsInTdee?'מכויל + צעדים':'מכויל (ללא צעדים)'};
 }
-
 function recommendedTargets(){
   const tdee=calcAdaptiveTdee().value;
   const rate=Number(S.goal.weeklyRate)||0;
@@ -814,6 +874,20 @@ const views={
       ${bodyHeatmapSvg(d.sets)}
     </div>
 
+    <h2>דירוג וראנק שרירים (מצטבר)</h2>
+    <div class="card">
+      <div class="rank-grid">
+        ${Object.entries(getMuscleXpMap()).map(([k,xp])=>{
+          const r=rankFromXp(xp);
+          return `<div class="rank-card">
+            <span class="rank-badge ${r.cls}">${r.label}</span>
+            <b>${MUSCLE_LABELS[k]||k}</b>
+            <small>${xp} XP</small>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
     <h2>הוספת סט ידני</h2>
     <div class="card">
       <div class="row" style="margin-bottom:6px"><small>נפח אימון כולל</small><b style="color:var(--y)">${totalVol} ק״ג</b></div>
@@ -878,6 +952,24 @@ const views={
       <small>משימות צ׳קליסט (מופרד ב- ;)</small>
       <input value="${esc(S.tasks.join('; '))}" onchange="S.tasks=this.value.split(';').map(s=>s.trim()).filter(Boolean);save()">
     </div>
+    <h2>TDEE מכויל · השפעת צעדים</h2>
+    <div class="card row">
+      <div>
+        <b>השפעת צעדים על TDEE מכויל</b>
+        <div><small>${S.includeStepsInTdee?'פעיל — צעדים מעל 7,000 משפיעים על ה-TDEE המכויל':'כבוי — ה-TDEE המכויל מחושב ללא השפעת צעדים'}</small></div>
+      </div>
+      <button class="pill ${S.includeStepsInTdee?'btn-y':'btn-ghost'}" onclick="S.includeStepsInTdee=!S.includeStepsInTdee;save();render()">${S.includeStepsInTdee?'פעיל':'כבוי'}</button>
+    </div>
+
+    <h2>צ׳קליסט לפי יום בשבוע</h2>
+    <div class="card">
+      <div class="day-pills">
+        ${DAY_NAMES.map((lbl,idx)=>`<button class="${checklistDay===idx?'on':''}" onclick="checklistDay=${idx};render()">${lbl}</button>`).join('')}
+      </div>
+      <small>משימות ליום ${DAY_NAMES[checklistDay]} (מופרד ב-;):</small>
+      <input value="${esc(getChecklistForDow(checklistDay).join('; '))}" onchange="S.checklistByDay[checklistDay]=this.value.split(';').map(s=>s.trim()).filter(Boolean);save();render()">
+    </div>
+
     <h2>חיבור AI (Gemini)</h2>
     <div class="card">
       <div class="row" style="margin-bottom:4px">
