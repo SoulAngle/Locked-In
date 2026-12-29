@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=16" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=16">
+<link rel="icon" href="icon.svg?v=17" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=17">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
@@ -183,7 +183,7 @@ nav .plus::after{display:none}
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=16" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="brand"><img src="icon.svg?v=17" alt="MacroSnap"><span>MacroSnap</span></div>
   <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
@@ -1024,7 +1024,7 @@ function renderNav(){
     nb(3,'⚙️','More');
 }
 
-function render(){
+function render(){try{
   $('#streakBadge').textContent=`🔥 ${streak()} ימים`;
   $('#page-home').innerHTML=views.home();
   $('#page-food').innerHTML=views.food();
@@ -1033,7 +1033,7 @@ function render(){
   renderNav();
   positionPager(0,false);
   animateBars();
-}
+}catch(err){const el=$('#app')||document.body;el.innerHTML=`<div class='card' style='margin:12px;border-color:#f87171;color:#fca5a5;direction:ltr'><b>Render Error:</b> ${esc(err.message||err)}</div>`;}}
 
 /* Reversed swipe direction: drag right -> next tab, drag left -> prev tab */
 (()=>{
@@ -1355,22 +1355,5 @@ navigator.serviceWorker?.register('sw.js');
 render();
 </script>
 
-<div id="fatalErr" style="display:none;margin:16px;padding:14px;border-radius:12px;background:#1a0b0b;border:1px solid #f87171;color:#fca5a5;font-size:.84rem;white-space:pre-wrap;direction:ltr"></div>
-<script>
-window.addEventListener('error', function(ev){
-  var el=document.getElementById('fatalErr');
-  if(el){
-    el.style.display='block';
-    el.textContent='MacroSnap JS Error: '+(ev.message||ev.error||'unknown')+' @ '+(ev.filename||'')+':'+(ev.lineno||'');
-  }
-});
-window.addEventListener('unhandledrejection', function(ev){
-  var el=document.getElementById('fatalErr');
-  if(el){
-    el.style.display='block';
-    el.textContent='MacroSnap Promise Error: '+(ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason));
-  }
-});
-</script>
 </body>
 </html>
