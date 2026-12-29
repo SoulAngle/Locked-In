@@ -1,0 +1,35 @@
+.checklist-days {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+
+.checklist-days button {
+  height: 28px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+
+.macrosnap-calorie-svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.65));
+  animation: macrosnapGlowPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes macrosnapGlowPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.5));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.55));
+  }
+}
