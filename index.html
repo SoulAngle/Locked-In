@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=18" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=18">
+<link rel="icon" href="icon.svg?v=14" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=14">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
@@ -167,23 +167,11 @@ nav .plus::after{display:none}
 .rest-card{text-align:center;padding:18px 12px;border-radius:14px;background:#111;border:1px dashed rgba(250,204,21,.35)}
 .rest-card b{font-size:1.08rem;color:var(--y);display:block;margin-bottom:4px}
 .rest-tips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
-
-.rank-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.rank-card{background:#101010;border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:3px}
-.rank-badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:.72rem;font-weight:800;width:fit-content}
-.rank-s{background:rgba(250,204,21,.2);color:var(--y);border:1px solid rgba(250,204,21,.5)}
-.rank-a{background:rgba(248,113,113,.18);color:#f87171;border:1px solid rgba(248,113,113,.45)}
-.rank-b{background:rgba(96,165,250,.18);color:#60a5fa;border:1px solid rgba(96,165,250,.45)}
-.rank-c{background:rgba(74,222,128,.16);color:#4ade80;border:1px solid rgba(74,222,128,.4)}
-.rank-d{background:#1d1d1d;color:var(--dim);border:1px solid var(--line)}
-.day-pills{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}
-.day-pills button{padding:7px 2px;font-size:.75rem;border-radius:9px;background:var(--card2);color:var(--dim);border:1px solid var(--line)}
-.day-pills button.on{background:var(--y);color:#111;font-weight:700}
 </style>
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=18" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="brand"><img src="icon.svg?v=14" alt="MacroSnap"><span>MacroSnap</span></div>
   <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
@@ -230,57 +218,18 @@ function loadSavedState(){
 }
 let S=loadSavedState()||JSON.parse(JSON.stringify(DEFAULT_STATE));
 S.goal={...DEFAULT_STATE.goal,...(S.goal||{})};
-if(typeof S.includeStepsInTdee!=='boolean')S.includeStepsInTdee=true;
-if(!S.checklistByDay||typeof S.checklistByDay!=='object')S.checklistByDay={};
-activeCat=autoMealCategory();
+S.taskDays=S.taskDays||{};
+S.tasks=S.tasks||[...DEFAULT_STATE.tasks];
 const savedApi=(localStorage.getItem('macrosnap_api')||sessionStorage.getItem('macrosnap_api')||S.api||'').trim();
 if(savedApi&&!S.api)S.api=savedApi;
 if(!S.model||S.model==='gemini-flash-latest'||S.model==='gemini-2.5-flash')S.model='gemini-3.5-flash-lite';
 let tabIdx=0,activeCat='breakfast',foodMode='photo',draft=null,editIdx=null,selectedDate=fmtKey(),timer=null,coachLoading=false;
 let insightRange=30;
+let catPicked=false;
+const autoCat=()=>{const h=new Date().getHours();return h<12?'breakfast':h<18?'lunch':'dinner'};
 let lastPhotoData=null;
 let qaFood={q:'',a:'',loading:false};
 let qaGym={q:'',a:'',loading:false};
-let checklistDay=new Date().getDay();
-
-const DAY_NAMES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
-
-function autoMealCategory(){
-  const h=new Date().getHours();
-  if(h<12)return 'breakfast';
-  if(h<18)return 'lunch';
-  return 'dinner';
-}
-
-function getChecklistForDow(dow){
-  if(!S.checklistByDay||typeof S.checklistByDay!=='object')S.checklistByDay={};
-  const base=Array.isArray(S.goals)?S.goals:['אימון','10,000 צעדים','חלבון','מים','שינה 7+ ש'];
-  if(!Array.isArray(S.checklistByDay[dow])){
-    S.checklistByDay[dow]=base.slice();
-  }
-  return S.checklistByDay[dow];
-}
-
-function getMuscleXpMap(){
-  const map={chest:0,back:0,shoulders:0,biceps:0,triceps:0,core:0,quads:0,hamstrings:0,calves:0};
-  for(const d of Object.values(S.days||{})){
-    for(const s of (d.sets||[])){
-      const m=inferMuscle(s.e);
-      const xp=Math.max(10,Math.round(((+s.kg||12)*Math.max(1,+s.r||10))/10));
-      if(m.muscle&&map[m.muscle]!==undefined)map[m.muscle]+=xp;
-      if(m.sec&&map[m.sec]!==undefined)map[m.sec]+=Math.round(xp*0.4);
-    }
-  }
-  return map;
-}
-
-function rankFromXp(xp){
-  if(xp>=1200)return {tier:'S',cls:'rank-s',label:'S · אלוף'};
-  if(xp>=700)return {tier:'A',cls:'rank-a',label:'A · מתקדם'};
-  if(xp>=350)return {tier:'B',cls:'rank-b',label:'B · יציב'};
-  if(xp>=120)return {tier:'C',cls:'rank-c',label:'C · מתפתח'};
-  return {tier:'D',cls:'rank-d',label:'D · מתחיל'};
-}
 let activeWorkoutTpl='auto';
 
 const WORKOUT_TEMPLATES={
@@ -512,12 +461,48 @@ const save=()=>{
   try{
     const payload=JSON.stringify(S);
     localStorage.setItem('macrosnap',payload);
-    localStorage.setItem('fit',payload);
+    localStorage.removeItem('fit');
   }catch{}
   persistApiKey(S.api);
 };
 const sum=(d,x)=>d.meals.reduce((a,m)=>a+(+m[x]||0),0);
-const ok=d=>d&&S.tasks.length>0&&d.done.filter(t=>S.tasks.includes(t)).length>=Math.ceil(S.tasks.length*.8);
+const DOW=['א','ב','ג','ד','ה','ו','ש'];
+const onDay=(t,k)=>(S.taskDays[t]||[0,1,2,3,4,5,6]).includes(new Date(k+'T12:00:00').getDay());
+const ok=d=>{
+  if(!d)return false;
+  const k=Object.keys(S.days).find(x=>S.days[x]===d),l=S.tasks.filter(t=>onDay(t,k));
+  return l.length>0&&l.filter(t=>d.done.includes(t)).length>=Math.ceil(l.length*.8);
+};
+function toggleTaskDay(i,n){const t=S.tasks[i],a=S.taskDays[t]||[0,1,2,3,4,5,6];S.taskDays[t]=a.includes(n)?a.filter(x=>x!==n):[...a,n];done()}
+function renameTask(i,v){
+  const old=S.tasks[i],n=v.trim();
+  if(!n||n===old||S.tasks.includes(n))return render();
+  S.tasks[i]=n;
+  if(S.taskDays[old]){S.taskDays[n]=S.taskDays[old];delete S.taskDays[old]}
+  Object.values(S.days).forEach(d=>d.done=d.done.map(x=>x===old?n:x));
+  done();
+}
+function removeTask(i){delete S.taskDays[S.tasks[i]];S.tasks.splice(i,1);done()}
+function addTask(){const n=$('#newTask').value.trim();if(n&&!S.tasks.includes(n)){S.tasks.push(n);done()}}
+const taskEditor=()=>S.tasks.map((t,i)=>`<div style="margin:10px 0"><div class="row"><input value="${esc(t)}" onchange="renameTask(${i},this.value)"><button class="pill btn-ghost" onclick="removeTask(${i})">✕</button></div>
+  <div class="cat-tabs">${DOW.map((l,n)=>`<button class="${(S.taskDays[t]||[0,1,2,3,4,5,6]).includes(n)?'on':''}" onclick="toggleTaskDay(${i},${n})">${l}</button>`).join('')}</div></div>`).join('')+
+  '<div class="row"><input id="newTask" placeholder="משימה חדשה"><button class="pill btn-y" onclick="addTask()">הוסף</button></div>';
+
+// muscle ranks
+const RANKS=[[0,'ברזל','🔩'],[200,'ארד','🥉'],[600,'כסף','🥈'],[1400,'זהב','🥇'],[3000,'פלטינה','💠'],[6000,'יהלום','💎'],[12000,'אלוף','👑']];
+function ranksCard(){
+  const xp={};
+  for(const d of Object.values(S.days))for(const s of d.sets||[]){
+    const m=inferMuscle(s.e),v=10+Math.max((+s.kg||0)*(+s.r||0)/12,(+s.r||0)/2);
+    xp[m.muscle]=(xp[m.muscle]||0)+v;
+    if(m.sec)xp[m.sec]=(xp[m.sec]||0)+v*.45;
+  }
+  return '<h2>דרגות שרירים</h2><div class="card">'+Object.entries(MUSCLE_LABELS).map(([k,l])=>{
+    const x=Math.round(xp[k]||0),i=RANKS.findLastIndex(r=>x>=r[0]),cur=RANKS[i],next=RANKS[i+1];
+    const pct=next?(x-cur[0])/(next[0]-cur[0])*100:100;
+    return `<div class="row" style="margin-top:10px"><span>${cur[2]} ${l} · ${cur[1]}</span><small>${next?`עוד ${next[0]-x} XP ל${next[1]}`:x+' XP'}</small></div><div class="bar"><i style="width:${pct}%;background:var(--y)"></i></div>`;
+  }).join('')+'</div>';
+}
 
 const hasAnyActivity=d=>d&&((d.meals&&d.meals.length>0)||(d.sets&&d.sets.length>0)||(d.water>0)||(d.steps>0)||(d.weight>0)||(d.done&&d.done.length>0));
 function streak(){
@@ -527,22 +512,31 @@ function streak(){
   return Math.max(1,n);
 }
 
-function calcAdaptiveTdee(){
-  const base=S.goal.baseTdee||2650;
-  const days=Object.keys(S.days).sort();
-  const e=days.map(k=>({k,kcal:sum(S.days[k],'k'),w:S.days[k].weight,steps:S.days[k].steps||0})).filter(x=>x.kcal>0&&x.w>0);
-  if(e.length<2)return {value:base,calibrated:false,reason:'צריך 2+ ימי אוכל ושקילה'};
-  const first=e[0],last=e.at(-1);
-  const span=Math.max(1,(new Date(last.k+'T12:00:00')-new Date(first.k+'T12:00:00'))/86400000);
-  if(span<3)return {value:base,calibrated:false,reason:'צריך הפרש שקילות גדול יותר'};
-  const avgIn=e.reduce((a,x)=>a+x.kcal,0)/e.length;
-  const deltaKg=last.w-first.w;
-  const rawTdee=avgIn-(deltaKg*7700)/span;
-  const avgSteps=e.reduce((a,x)=>a+x.steps,0)/e.length;
-  const stepAdj=S.includeStepsInTdee?Math.round((avgSteps-7000)*0.035):0;
-  const val=Math.max(1400,Math.min(4800,Math.round(rawTdee+stepAdj)));
-  return {value:val,calibrated:true,reason:S.includeStepsInTdee?'מכויל + צעדים':'מכויל (ללא צעדים)'};
+function stepsAdjust(ref){
+  const t=fmtKey(),avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const recent=Object.keys(S.days).filter(k=>k<t&&S.days[k].steps>0).sort().slice(-7).map(k=>S.days[k].steps);
+  if(recent.length<3)return 0;
+  const kcal=(avg(recent)-ref)*(trend().at(-1)||80)*0.0005;
+  return Math.round(Math.max(-400,Math.min(400,kcal)));
 }
+function calcAdaptiveTdee(){
+  const r=baseAdaptiveTdee();
+  if(!S.goal.stepsTdee)return r;
+  const w=Object.keys(S.days).sort().slice(-28).map(k=>S.days[k].steps).filter(x=>x>0);
+  const adj=stepsAdjust(r.calibrated&&w.length?w.reduce((a,b)=>a+b,0)/w.length:7000);
+  return {...r,value:r.value+adj,reason:`${r.reason} · צעדים ${adj>0?'+':''}${adj}`};
+}
+function baseAdaptiveTdee(){
+  const l=Object.entries(S.days).sort().slice(-28);
+  const w=l.filter(e=>e[1].weight),e=l.filter(e=>e[0]<fmtKey()&&e[1].meals.length);
+  if(w.length<2||e.length<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'צריך 3+ ימי אוכל ו-2+ שקילות'};
+  const span=Math.max(1,(new Date(w.at(-1)[0])-new Date(w[0][0]))/864e5);
+  if(span<3)return {value:S.goal.baseTdee||2650,calibrated:false,reason:'צריך הפרש שקילות גדול יותר'};
+  const intake=e.reduce((a,x)=>a+sum(x[1],'k'),0)/e.length;
+  const est=Math.round(intake-(w.at(-1)[1].weight-w[0][1].weight)*7700/span);
+  return {value:Math.max(1400,Math.min(4800,est)),calibrated:true,reason:'מכויל לפי מגמה ותזונה'};
+}
+
 function recommendedTargets(){
   const tdee=calcAdaptiveTdee().value;
   const rate=Number(S.goal.weeklyRate)||0;
@@ -671,7 +665,7 @@ const views={
 
     <h2>צ׳קליסט יומי</h2>
     <div class="card">
-      ${S.tasks.map((t,i)=>`<div class="task ${d.done.includes(t)?'done':''}" onclick="toggle(${i})"><div class="chk">${d.done.includes(t)?'✓':''}</div><span>${esc(t)}</span></div>`).join('')}
+      ${S.tasks.map((t,i)=>!onDay(t,selectedDate)?'':`<div class="task ${d.done.includes(t)?'done':''}" onclick="toggle(${i})"><div class="chk">${d.done.includes(t)?'✓':''}</div><span>${esc(t)}</span></div>`).join('')}
     </div>
 
     <h2>רצף תיעוד (30 ימים)</h2>
@@ -700,7 +694,7 @@ const views={
       </div>
 
       <div class="cat-tabs">
-        ${Object.entries(CATS).map(([id,label])=>`<button class="${activeCat==id?'on':''}" onclick="activeCat='${id}';render()">${label}</button>`).join('')}
+        ${Object.entries(CATS).map(([id,label])=>`<button class="${activeCat==id?'on':''}" onclick="activeCat='${id}';catPicked=true;render()">${label}</button>`).join('')}
       </div>
 
       <details class="tip-box">
@@ -784,7 +778,7 @@ const views={
       return `<div class="card">
         <div class="meal-head">
           <div><b>${label}</b> <small>· ${kcal} קק״ל · ${prot}P</small></div>
-          <button class="pill btn-ghost" onclick="activeCat='${id}';editIdx=null;goTo(1);window.scrollTo({top:0,behavior:'smooth'})">+ הוסף</button>
+          <button class="pill btn-ghost" onclick="activeCat='${id}';catPicked=true;editIdx=null;render();goTo(1);window.scrollTo({top:0,behavior:'smooth'})">+ הוסף</button>
         </div>
         ${items.length?items.map(x=>`
           <div class="meal-item">
@@ -874,20 +868,6 @@ const views={
       ${bodyHeatmapSvg(d.sets)}
     </div>
 
-    <h2>דירוג וראנק שרירים (מצטבר)</h2>
-    <div class="card">
-      <div class="rank-grid">
-        ${Object.entries(getMuscleXpMap()).map(([k,xp])=>{
-          const r=rankFromXp(xp);
-          return `<div class="rank-card">
-            <span class="rank-badge ${r.cls}">${r.label}</span>
-            <b>${MUSCLE_LABELS[k]||k}</b>
-            <small>${xp} XP</small>
-          </div>`;
-        }).join('')}
-      </div>
-    </div>
-
     <h2>הוספת סט ידני</h2>
     <div class="card">
       <div class="row" style="margin-bottom:6px"><small>נפח אימון כולל</small><b style="color:var(--y)">${totalVol} ק״ג</b></div>
@@ -938,38 +918,22 @@ const views={
       </div>
       <div class="slider-wrap">
         <div class="row"><small>קצב שבועי רצוי</small><b style="color:var(--y)">${g.weeklyRate>0?'+':''}${g.weeklyRate} ק״ג/שבוע</b></div>
-        <input type="range" min="-1" max="0.6" step="0.05" value="${g.weeklyRate}" oninput="S.goal.weeklyRate=+this.value;const r=recommendedTargets();S.goal.k=r.k;S.goal.p=r.p;S.goal.c=r.c;S.goal.f=r.f;save();render()">
+        <input type="range" min="-1" max="0.6" step="0.05" value="${g.weeklyRate}" oninput="this.previousElementSibling.querySelector('b').textContent=(this.value>0?'+':'')+this.value+' ק״ג/שבוע'" onchange="S.goal.weeklyRate=+this.value;const r=recommendedTargets();S.goal.k=r.k;S.goal.p=r.p;S.goal.c=r.c;S.goal.f=r.f;done()">
       </div>
       <div class="row">
         <div style="flex:1"><small>TDEE בסיסי</small><input type="number" value="${+g.baseTdee}" onchange="S.goal.baseTdee=+this.value;save()"></div>
         <div style="flex:1"><small>יעד קלוריות</small><input type="number" value="${+g.k}" onchange="S.goal.k=+this.value;save()"></div>
       </div>
+      <label class="row" style="margin-top:8px"><small>👟 צעדים משפיעים על ה-TDEE המכויל</small><input type="checkbox" style="width:22px;height:22px" ${g.stepsTdee?'checked':''} onchange="S.goal.stepsTdee=this.checked;done()"></label>
+      <small>TDEE נוכחי: ${calcAdaptiveTdee().value} קק״ל. לעדכון היעדים לפיו לחץ על מצב (חיטוב / תחזוקה / עלייה).</small>
     </div>
 
     <h2>יעדים אישיים</h2>
     <div class="card">
       ${f('חלבון (ג׳)','p')}${f('פחמימות (ג׳)','c')}${f('שומן (ג׳)','f')}${f('מים (מ״ל)','w')}${f('צעדים','steps')}
-      <small>משימות צ׳קליסט (מופרד ב- ;)</small>
-      <input value="${esc(S.tasks.join('; '))}" onchange="S.tasks=this.value.split(';').map(s=>s.trim()).filter(Boolean);save()">
+      <small>משימות צ׳קליסט וימים פעילים</small>
+      ${taskEditor()}
     </div>
-    <h2>TDEE מכויל · השפעת צעדים</h2>
-    <div class="card row">
-      <div>
-        <b>השפעת צעדים על TDEE מכויל</b>
-        <div><small>${S.includeStepsInTdee?'פעיל — צעדים מעל 7,000 משפיעים על ה-TDEE המכויל':'כבוי — ה-TDEE המכויל מחושב ללא השפעת צעדים'}</small></div>
-      </div>
-      <button class="pill ${S.includeStepsInTdee?'btn-y':'btn-ghost'}" onclick="S.includeStepsInTdee=!S.includeStepsInTdee;save();render()">${S.includeStepsInTdee?'פעיל':'כבוי'}</button>
-    </div>
-
-    <h2>צ׳קליסט לפי יום בשבוע</h2>
-    <div class="card">
-      <div class="day-pills">
-        ${DAY_NAMES.map((lbl,idx)=>`<button class="${checklistDay===idx?'on':''}" onclick="checklistDay=${idx};render()">${lbl}</button>`).join('')}
-      </div>
-      <small>משימות ליום ${DAY_NAMES[checklistDay]} (מופרד ב-;):</small>
-      <input value="${esc(getChecklistForDow(checklistDay).join('; '))}" onchange="S.checklistByDay[checklistDay]=this.value.split(';').map(s=>s.trim()).filter(Boolean);save();render()">
-    </div>
-
     <h2>חיבור AI (Gemini)</h2>
     <div class="card">
       <div class="row" style="margin-bottom:4px">
@@ -1024,16 +988,19 @@ function renderNav(){
     nb(3,'⚙️','More');
 }
 
-function render(){try{
+let idleRender=0;
+function render(){
   $('#streakBadge').textContent=`🔥 ${streak()} ימים`;
-  $('#page-home').innerHTML=views.home();
-  $('#page-food').innerHTML=views.food();
-  $('#page-gym').innerHTML=views.gym();
-  $('#page-set').innerHTML=views.set();
+  const paint=t=>$('#page-'+t).innerHTML=views[t]()+(t==='gym'?ranksCard():'');
+  if(!catPicked&&editIdx===null)activeCat=autoCat();
+  const now=TABS[tabIdx];
+  paint(now);
   renderNav();
   positionPager(0,false);
   animateBars();
-}catch(err){const el=$('#app')||document.body;el.innerHTML=`<div class='card' style='margin:12px;border-color:#f87171;color:#fca5a5;direction:ltr'><b>Render Error:</b> ${esc(err.message||err)}</div>`;}}
+  clearTimeout(idleRender);
+  idleRender=setTimeout(()=>{TABS.filter(t=>t!==now).forEach(paint);animateBars();paintTimer()});
+}
 
 /* Reversed swipe direction: drag right -> next tab, drag left -> prev tab */
 (()=>{
@@ -1087,6 +1054,7 @@ function startEdit(idx){
   activeCat=CATS[m.cat]?m.cat:'snacks';
   foodMode='manual';
   draft={...m,hint:''};
+  render();
   goTo(1);
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1106,10 +1074,11 @@ function addMeal(){
     day().meals.push(m);
   }
   draft=null;
+  catPicked=false;
   done();
 }
 
-function again(i){day().meals.push({...recents()[i],cat:activeCat});done()}
+function again(i){day().meals.push({...recents()[i],cat:activeCat});catPicked=false;done()}
 function addSet(){const e=$('#ex').value.trim();if(!e)return;day().sets.push({e,kg:+$('#kg').value,r:+$('#reps').value,rir:+$('#rir').value});done()}
 function last(){
   const e=$('#ex').value;
@@ -1350,35 +1319,9 @@ function backup(){const a=document.createElement('a');a.href=URL.createObjectURL
 async function restore(f){if(!f)return;try{const x=JSON.parse(await f.text());if(!x.days||!x.goal)throw 0;x.api=S.api;S=x;done()}catch{alert('קובץ לא תקין')}}
 
 window.addEventListener('resize',()=>positionPager(0,false));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){persistApiKey($('#apiKeyInput')?.value||S.api);save();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){persistApiKey($('#apiKeyInput')?.value||S.api);save();}else if(!draft&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))render();});
 navigator.serviceWorker?.register('sw.js');
 render();
 </script>
-
-
-<script>
-setTimeout(function(){
-  var h=document.getElementById('page-home');
-  var nav=document.getElementById('nav');
-  if((!h || !h.innerHTML.trim()) && (!nav || !nav.innerHTML.trim())){
-    var box=document.createElement('div');
-    box.style.cssText='margin:18px;padding:16px;border-radius:14px;background:#161108;border:1px solid #facc15;color:#fde68a;font-size:.9rem;text-align:center';
-    box.innerHTML='<div style="margin-bottom:10px">האפליקציה נתקעה בטעינה (כנראה קאש ישן של Service Worker).</div><button id="forceResetBtn" style="padding:10px 16px;border-radius:10px;border:0;background:#facc15;color:#111;font-weight:700">נקה קאש וטען מחדש</button>';
-    document.body.appendChild(box);
-    document.getElementById('forceResetBtn').onclick=async function(){
-      if('serviceWorker' in navigator){
-        const regs=await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map(r=>r.unregister()));
-      }
-      if('caches' in window){
-        const keys=await caches.keys();
-        await Promise.all(keys.map(k=>caches.delete(k)));
-      }
-      location.replace(location.pathname+'?v18reset='+Date.now());
-    };
-  }
-}, 1500);
-</script>
-
 </body>
 </html>
