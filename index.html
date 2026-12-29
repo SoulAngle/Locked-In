@@ -173,6 +173,10 @@ nav .plus{background:linear-gradient(180deg,#74b3ff,#2f6bf0);color:#06101f;borde
 .chk{width:18px;height:18px;flex:none;border-radius:6px;font-size:.7rem;border-color:#3b4a6b}
 .dots{grid-template-columns:repeat(10,14px);gap:5px;justify-content:center}
 .ring{width:96px;height:96px;flex:none}
+.day-tabs{display:flex;justify-content:space-between;margin-top:2px}
+.day-tabs button{flex:1;height:40px;padding:0;background:none;display:flex;align-items:center;justify-content:center}
+.day-tabs button span{width:28px;height:28px;border-radius:8px;background:var(--card2);color:var(--dim);font-size:.8rem;line-height:28px;text-align:center}
+.day-tabs button.on span{background:var(--y);color:#111;font-weight:700}
 </style>
 </head>
 <body>
@@ -380,6 +384,18 @@ function addSingleTemplateExercise(tplKey,idx){
   done();
 }
 
+const GOOD='#4ade80',MID='#facc15',BAD='#f87171';
+const weightColor=d=>{
+  const m=S.goal.mode;
+  if(m==='maintain')return Math.abs(d)<=.5?GOOD:Math.abs(d)<=1.5?MID:BAD;
+  if(Math.abs(d)<.1)return MID;
+  return (m==='cut'?d<0:d>0)?GOOD:BAD;
+};
+// calories left: plenty = green, little = orange, almost none or over = red
+const calColor=(k,g)=>{const left=(g-k)/(g||1);return left>.35?GOOD:left>.2?MID:left>.1?'#fb923c':BAD};
+// progress towards a target: low = red, close = yellow, reached = green
+const goalColor=(v,g)=>{const r=v/(g||1);return r>=.85?GOOD:r>=.5?MID:BAD};
+
 function weightRangeChart(daysCount){
   const list=[];
   const base=new Date(selectedDate+'T12:00:00');
@@ -402,12 +418,12 @@ function weightRangeChart(daysCount){
   const sign=delta>0?'+':'';
   return `
     <div class="row" style="margin-bottom:6px">
-      <small>שינוי בטווח (${list.length} שקילות): <b style="color:${delta<=0?'#4ade80':'var(--y)'}">${sign}${delta} ק״ג</b></small>
+      <small>שינוי בטווח (${list.length} שקילות): <b style="color:${weightColor(+delta)}">${sign}${delta} ק״ג</b></small>
       <small>${vals[0].toFixed(1)} → ${vals.at(-1).toFixed(1)} ק״ג</small>
     </div>
     <svg class="big-chart" direction="ltr" viewBox="0 0 340 120">
       <line x1="12" y1="106" x2="328" y2="106" stroke="#26334d" stroke-width="1"/>
-      <polyline fill="none" stroke="var(--y)" stroke-width="3" stroke-linejoin="round" points="${pts}"/>
+      <polyline fill="none" stroke="${weightColor(+delta)}" stroke-width="3" stroke-linejoin="round" points="${pts}"/>
       <text x="16" y="118" fill="#94a3b8" font-size="10">${list[0].date}</text>
       <text x="324" y="118" fill="#94a3b8" font-size="10" text-anchor="end">${list.at(-1).date}</text>
     </svg>`;
@@ -468,7 +484,7 @@ function renameTask(i,v){
 function removeTask(i){delete S.taskDays[S.tasks[i]];S.tasks.splice(i,1);done()}
 function addTask(){const n=$('#newTask').value.trim();if(n&&!S.tasks.includes(n)){S.tasks.push(n);done()}}
 const taskEditor=()=>S.tasks.map((t,i)=>`<div style="margin:10px 0"><div class="row"><input value="${esc(t)}" onchange="renameTask(${i},this.value)"><button class="pill btn-ghost" onclick="removeTask(${i})">✕</button></div>
-  <div class="cat-tabs">${DOW.map((l,n)=>`<button class="${(S.taskDays[t]||[0,1,2,3,4,5,6]).includes(n)?'on':''}" onclick="toggleTaskDay(${i},${n})">${l}</button>`).join('')}</div></div>`).join('')+
+  <div class="day-tabs">${DOW.map((l,n)=>`<button class="${(S.taskDays[t]||[0,1,2,3,4,5,6]).includes(n)?'on':''}" onclick="toggleTaskDay(${i},${n})"><span>${l}</span></button>`).join('')}</div></div>`).join('')+
   '<div class="row"><input id="newTask" placeholder="משימה חדשה"><button class="pill btn-y" onclick="addTask()">הוסף</button></div>';
 
 // muscle ranks
@@ -611,14 +627,14 @@ const views={
     ${dateBar()}
     <div class="card hero">
       <div class="row" style="margin-bottom:10px">
-        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#1d3b3a" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="#4ade80" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,v('k')/(g.k||1)*100)} 100" transform="rotate(-90 50 50)" opacity="${v('k')>0?1:0}"/><text x="50" y="63" text-anchor="middle" font-size="36">🍎</text></svg>
-        <div><small>יעד קלורי יומי (${MODES[g.mode]||'חיטוב'})</small><div style="font-size:1.55rem;font-weight:700;color:var(--y)">${v('k')} <small style="font-size:.95rem">/ ${g.k}</small></div></div>
-        <span style="background:var(--card2);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:${rem>=0?'var(--y)':'#f87171'};font-weight:700;font-size:.85rem">${rem>=0?'נשארו '+rem:'עברת ב-'+(rem*-1)}</span>
+        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#1d3b3a" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="${calColor(v('k'),g.k)}" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,v('k')/(g.k||1)*100)} 100" transform="rotate(-90 50 50)" opacity="${v('k')>0?1:0}"/><text x="50" y="63" text-anchor="middle" font-size="36">🍎</text></svg>
+        <div><small>יעד קלורי יומי (${MODES[g.mode]||'חיטוב'})</small><div style="font-size:1.55rem;font-weight:700;color:${calColor(v('k'),g.k)}">${v('k')} <small style="font-size:.95rem">/ ${g.k}</small></div></div>
+        <span style="background:var(--card2);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:${calColor(v('k'),g.k)};font-weight:700;font-size:.85rem">${rem>=0?'נשארו '+rem:'עברת ב-'+(rem*-1)}</span>
       </div>
-      ${bar('קלוריות',v('k'),g.k,'var(--y)')}
-      ${bar('חלבון (ג׳)',v('p'),g.p,'var(--p)')}
-      ${bar('פחמימות (ג׳)',v('c'),g.c,'var(--c)')}
-      ${bar('שומן (ג׳)',v('f'),g.f,'var(--f)')}
+      ${bar('קלוריות',v('k'),g.k,calColor(v('k'),g.k))}
+      ${bar('חלבון (ג׳)',v('p'),g.p,goalColor(v('p'),g.p))}
+      ${bar('פחמימות (ג׳)',v('c'),g.c,v('c')>g.c*1.05?BAD:'var(--c)')}
+      ${bar('שומן (ג׳)',v('f'),g.f,v('f')>g.f*1.05?BAD:'var(--f)')}
       <div class="macros-line">
         <span class="tag">סיבים: ${v('fib')}ג׳</span>
         <span class="tag">שומן רווי: ${v('sat')}ג׳</span>
@@ -655,7 +671,7 @@ const views={
     <h2>תובנות ומגמות</h2>
     <div class="grid">
       ${card('TDEE מכויל',td.reason,spark(kc,'var(--y)'),`${td.value} <small>קק״ל</small>`)}
-      ${card('משקל מגמה (EMA)','30 שקילות',spark(t,'var(--c)'),t.length?`${t.at(-1).toFixed(1)} <small>ק״ג</small>`:'אין שקילות')}
+      ${card('משקל מגמה (EMA)','30 שקילות',spark(t,t.length>1?weightColor(t.at(-1)-t[0]):MID),t.length?`${t.at(-1).toFixed(1)} <small>ק״ג</small>`:'אין שקילות')}
       ${card('מאקרו','חלוקה שבועית',macrosChart(),`${v('p')}P · ${v('c')}C · ${v('f')}F`)}
       ${card('קצב שבועי','יעד שינוי',`<small style="margin:6px 0">${g.weeklyRate>0?'+':''}${g.weeklyRate} ק״ג/שבוע</small>`)}
     </div>
@@ -670,9 +686,9 @@ const views={
           <button class="pill" onclick="water(-250)">−</button>
         </div>
       </div>
-      <div class="bar" style="margin-top:10px"><i class="arc" style="background:#e5e7eb" data-to="${Math.min(d.water/(g.w||1)*100,100)}%"></i></div>
+      <div class="bar" style="margin-top:10px"><i class="arc" style="background:${goalColor(d.water,g.w)}" data-to="${Math.min(d.water/(g.w||1)*100,100)}%"></i></div>
       <div class="row" style="margin-top:10px">
-        <div style="flex:1"><small>👟 צעדים (יעד ${g.steps})</small><input type="number" value="${d.steps||''}" placeholder="0" onchange="setv('steps',this.value)"></div>
+        <div style="flex:1"><small>👟 צעדים (יעד ${g.steps})</small><input type="number" style="border-color:${d.steps?goalColor(d.steps,g.steps):'var(--line)'}" value="${d.steps||''}" placeholder="0" onchange="setv('steps',this.value)"></div>
         <div style="flex:1"><small>⚖️ משקל היום (ק״ג)</small><input id="weightInput" type="number" step="0.1" value="${d.weight||''}" placeholder="108.0" onchange="setv('weight',this.value)"></div>
       </div>
     </div>
