@@ -3,8 +3,8 @@
   "short_name": "MacroSnap",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#090d12",
-  "theme_color": "#090d12",
+  "background_color": "#080c16",
+  "theme_color": "#080c16",
   "icons": [
     {
       "src": "icon.svg?v=18",
