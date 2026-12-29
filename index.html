@@ -474,10 +474,22 @@ function rankOf(x){
   return {i,name:RANKS[i][1],color:RANKS[i][2],next,p,score:i?Math.round(Math.min(120,i*20+p*20)):0};
 }
 const badge=(color,n)=>`<svg viewBox="0 0 48 40" style="width:48px;flex:none"><path d="M2 6L14 14V30L6 22ZM46 6L34 14V30L42 22Z" fill="${color}" opacity=".7"/><path d="M24 3L39 12V29L24 38L9 29V12Z" fill="${color}"/><text x="24" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke">${n}</text></svg>`;
+const setXp=s=>10+Math.max((+s.kg||0)*(+s.r||0)/12,(+s.r||0)/2);
+function xpLabel(name,total){
+  const m=inferMuscle(name),en=k=>MUSCLE_EN[k].split(' (')[0];
+  return `+${Math.round(total)} XP ${en(m.muscle)}${m.sec?` · +${Math.round(total*.45)} XP ${en(m.sec)}`:''}`;
+}
+function setsList(sets){
+  const g=new Map();
+  sets.forEach((s,i)=>(g.get(s.e)||g.set(s.e,[]).get(s.e)).push({...s,i}));
+  return [...g].map(([e,l])=>`<div class="card" dir="ltr" style="text-align:left"><b>${esc(e)}</b><br>
+    <small>${l.length} sets · ${l.reduce((a,s)=>a+(+s.r||0),0)} reps total</small><br><small style="color:var(--y)">${xpLabel(e,l.reduce((a,s)=>a+setXp(s),0))}</small>
+    ${l.map((s,n)=>`<div class="row" style="margin-top:8px"><span>Set ${n+1}: <b>${+s.r} reps</b> × ${+s.kg} kg <small>RIR ${+s.rir} · +${Math.round(setXp(s))} XP</small></span><button class="pill" onclick="del('sets',${s.i})">✕</button></div>`).join('')}</div>`).join('');
+}
 function ranksCard(){
   const xp={};
   for(const d of Object.values(S.days))for(const s of d.sets||[]){
-    const m=inferMuscle(s.e),v=10+Math.max((+s.kg||0)*(+s.r||0)/12,(+s.r||0)/2);
+    const m=inferMuscle(s.e),v=setXp(s);
     xp[m.muscle]=(xp[m.muscle]||0)+v;
     if(m.sec)xp[m.sec]=(xp[m.sec]||0)+v*.45;
   }
@@ -837,7 +849,10 @@ const views={
             <div class="ex-row">
               <div>
                 <b>${esc(ex.e)}</b>
-                <div class="ex-meta">${MUSCLE_LABELS[ex.muscle]||ex.muscle} · ${ex.sets}×${ex.reps} · RIR ${ex.rir}</div>
+                <div class="ex-meta">${MUSCLE_LABELS[ex.muscle]||ex.muscle}</div>
+                <div dir="ltr" style="text-align:right"><b>${ex.sets} sets × ${ex.reps} reps</b> <small>RIR ${ex.rir}</small></div>
+                <div class="ex-meta" dir="ltr" style="text-align:right;color:var(--y)">${xpLabel(ex.e,ex.sets*setXp({kg:ex.kg,r:parseInt(ex.reps,10)||12}))}</div>
+                <div class="ex-meta">ה-XP לפי ${parseInt(ex.reps,10)||12} חזרות ו-${ex.kg} ק״ג</div>
               </div>
               <button class="pill btn-ghost" onclick="addSingleTemplateExercise('${effKey}',${idx})">+ הוסף</button>
             </div>
@@ -899,7 +914,7 @@ const views={
         </div>
       </div>
     </div>
-    ${d.sets.map((s,i)=>`<div class="card row"><span><b>${esc(s.e)}</b> · ${+s.kg} ק״ג × ${+s.r} <small>RIR ${+s.rir}</small></span><button class="pill" onclick="del('sets',${i})">✕</button></div>`).join('')||'<small>עדיין לא נרשמו סטים ביום זה.</small>'}`;
+    ${setsList(d.sets)||'<small>עדיין לא נרשמו סטים ביום זה.</small>'}`;
   },
 
   set(){
