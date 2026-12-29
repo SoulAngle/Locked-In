@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg?v=17" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=17">
+<link rel="icon" href="icon.svg?v=18" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=18">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>MacroSnap</title>
 <style>
@@ -183,7 +183,7 @@ nav .plus::after{display:none}
 </head>
 <body>
 <div class="top">
-  <div class="brand"><img src="icon.svg?v=17" alt="MacroSnap"><span>MacroSnap</span></div>
+  <div class="brand"><img src="icon.svg?v=18" alt="MacroSnap"><span>MacroSnap</span></div>
   <div class="streak-pill" id="streakBadge">🔥 0 ימים</div>
 </div>
 
@@ -1353,6 +1353,31 @@ window.addEventListener('resize',()=>positionPager(0,false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){persistApiKey($('#apiKeyInput')?.value||S.api);save();}});
 navigator.serviceWorker?.register('sw.js');
 render();
+</script>
+
+
+<script>
+setTimeout(function(){
+  var h=document.getElementById('page-home');
+  var nav=document.getElementById('nav');
+  if((!h || !h.innerHTML.trim()) && (!nav || !nav.innerHTML.trim())){
+    var box=document.createElement('div');
+    box.style.cssText='margin:18px;padding:16px;border-radius:14px;background:#161108;border:1px solid #facc15;color:#fde68a;font-size:.9rem;text-align:center';
+    box.innerHTML='<div style="margin-bottom:10px">האפליקציה נתקעה בטעינה (כנראה קאש ישן של Service Worker).</div><button id="forceResetBtn" style="padding:10px 16px;border-radius:10px;border:0;background:#facc15;color:#111;font-weight:700">נקה קאש וטען מחדש</button>';
+    document.body.appendChild(box);
+    document.getElementById('forceResetBtn').onclick=async function(){
+      if('serviceWorker' in navigator){
+        const regs=await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r=>r.unregister()));
+      }
+      if('caches' in window){
+        const keys=await caches.keys();
+        await Promise.all(keys.map(k=>caches.delete(k)));
+      }
+      location.replace(location.pathname+'?v18reset='+Date.now());
+    };
+  }
+}, 1500);
 </script>
 
 </body>
