@@ -171,7 +171,8 @@ nav .plus::after{display:none}
 nav .plus{background:linear-gradient(180deg,#74b3ff,#2f6bf0);color:#06101f;border-color:#74b3ff;box-shadow:0 6px 24px rgba(79,156,255,.5)}
 .task{gap:10px;padding:0 2px;min-height:44px;font-size:.9rem}
 .chk{width:18px;height:18px;flex:none;border-radius:6px;font-size:.7rem;border-color:#3b4a6b}
-.dots{grid-template-columns:repeat(10,14px);gap:5px;justify-content:center}
+.dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:100%;min-width:0;overflow:hidden}
+.dots>*{width:100%!important;height:auto!important;min-width:0;aspect-ratio:1;border-radius:3px!important}
 .ring{width:96px;height:96px;flex:none}
 .day-tabs{display:flex;justify-content:space-between;margin-top:2px}
 .day-tabs button{flex:1;height:40px;padding:0;background:none;display:flex;align-items:center;justify-content:center}
@@ -633,9 +634,9 @@ const views={
       <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#1d3b3a" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="${calColor(v('k'),g.k)}" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,v('k')/(g.k||1)*100)} 100" transform="rotate(-90 50 50)" opacity="${v('k')>0?1:0}"/><text x="50" y="63" text-anchor="middle" font-size="36">🍎</text></svg>
       </div>
       ${bar('קלוריות',v('k'),g.k,calColor(v('k'),g.k))}
-      ${bar('חלבון (ג׳)',v('p'),g.p,goalColor(v('p'),g.p))}
-      ${bar('פחמימות (ג׳)',v('c'),g.c,v('c')>g.c*1.05?BAD:'var(--c)')}
-      ${bar('שומן (ג׳)',v('f'),g.f,v('f')>g.f*1.05?BAD:'var(--f)')}
+      ${bar('חלבון (ג׳)',v('p'),g.p,'var(--p)')}
+      ${bar('פחמימות (ג׳)',v('c'),g.c,'var(--c)')}
+      ${bar('שומן (ג׳)',v('f'),g.f,'var(--f)')}
       <div class="macros-line">
         <span class="tag">סיבים: ${v('fib')}ג׳</span>
         <span class="tag">שומן רווי: ${v('sat')}ג׳</span>
