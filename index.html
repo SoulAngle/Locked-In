@@ -1412,7 +1412,7 @@ function backup(){const a=document.createElement('a');a.href=URL.createObjectURL
 async function restore(f){if(!f)return;try{const x=JSON.parse(await f.text());if(!x.days||!x.goal)throw 0;x.api=S.api;S=x;done()}catch{alert('קובץ לא תקין')}}
 
 window.addEventListener('resize',()=>positionPager(0,false));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){persistApiKey($('#apiKeyInput')?.value||S.api);save();}else if(!draft&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))render();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){persistApiKey($('#apiKeyInput')?.value||S.api);save();}else if(!draft&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&document.activeElement?.id!=='projWeeksInput')render();});
 navigator.serviceWorker?.register('sw.js');
 if(!S.tdeeFix){
   S.tdeeFix=1;
@@ -1692,6 +1692,17 @@ function calcRatePerWeek(){
   const rate = Math.round((kcalDiff * 7 / 7700) * 100) / 100;
   return { rate, source: `יעד קלוריות (${g.k} מול TDEE ${tdeeVal})`, baseW };
 }
+let projRenderTimer=0;
+function setProjWeeks(val){
+  const n=parseInt(val,10);
+  if(!Number.isFinite(n))return;
+  projWeeks=Math.max(1,Math.min(156,n));
+  clearTimeout(projRenderTimer);
+  projRenderTimer=setTimeout(()=>{
+    if(document.activeElement?.id==='projWeeksInput')return;
+    render();
+  },120);
+}
 function projectCard(){
   const {rate, source, baseW} = calcRatePerWeek();
   const targetDate = new Date(selectedDate+'T12:00:00');
@@ -1714,7 +1725,9 @@ function projectCard(){
     </div>
     <div class="row">
       <small>זמן מותאם (שבועות):</small>
-      <input type="number" min="1" max="156" value="${projWeeks}" style="width:92px" onchange="projWeeks=Math.max(1,Math.min(156,+this.value||8));render()">
+      <input id="projWeeksInput" type="number" min="1" max="156" value="${projWeeks}" style="width:92px"
+        onkeydown="if(event.key==='Enter'){this.blur()}"
+        onblur="setProjWeeks(this.value)">
     </div>
   </div>`;
 }
