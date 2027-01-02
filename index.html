@@ -178,6 +178,9 @@ nav .plus{background:linear-gradient(180deg,#74b3ff,#2f6bf0);color:#06101f;borde
 .day-tabs button{flex:1;height:40px;padding:0;background:none;display:flex;align-items:center;justify-content:center}
 .day-tabs button span{width:28px;height:28px;border-radius:8px;background:var(--card2);color:var(--dim);font-size:.8rem;line-height:28px;text-align:center}
 .day-tabs button.on span{background:var(--y);color:#111;font-weight:700}
+.eternal{filter:drop-shadow(0 0 6px #ffd54a);animation:glow 1.8s ease-in-out infinite alternate}
+@keyframes glow{to{filter:drop-shadow(0 0 14px #ffb300)}}
+.eternal-card{border-color:#ffd54a;box-shadow:0 0 18px rgba(255,213,74,.25)}
 </style>
 </head>
 <body>
@@ -486,10 +489,10 @@ const taskEditor=()=>S.tasks.map((t,i)=>`<div style="margin:10px 0"><div class="
   '<div class="row"><input id="newTask" placeholder="משימה חדשה"><button class="pill btn-y" onclick="addTask()">הוסף</button></div>';
 
 // muscle ranks
-const TIERS=[['Spark','#6b7280',1],['Ember','#b87333',200],['Forged','#c3c9d4',500],['Vanguard','#e0aa22',1000],['Athlete','#22b8cf',1800],['Titan','#c084fc',3000],['Phantom','#22c55e',4800],['Apex','#e11d48',7200],['Eternal','#fde68a',11000]];
+const TIERS=[['Spark','#b87333',1],['Forged','#c3c9d4',400],['Athlete','#22b8cf',1200],['Titan','#c084fc',3000],['Apex','#e11d48',6000],['Eternal','#ffd54a',11000]];
 const LADDER=[{name:'Unranked',color:'#4a4a4a',min:0,t:-1,d:0}];
 TIERS.forEach(([n,color,min],t)=>{
-  if(t===8)return LADDER.push({name:n,color,min,t,d:0});
+  if(t===TIERS.length-1)return LADDER.push({name:n,color,min,t,d:0});
   const step=(TIERS[t+1][2]-min)/3;
   for(let d=0;d<3;d++)LADDER.push({name:`${n} ${d+1}`,color,min:Math.round(min+step*d),t,d:d+1});
 });
@@ -501,10 +504,10 @@ function rankOf(x){
 }
 // own emblem design: gem grows more spikes with the tier, pips show the division
 function badge(r,size=48){
-  const {color,t,d}=r,wing=t>=3?`<path d="M3 12L15 18V32L8 26ZM53 12L41 18V32L48 26Z" fill="${color}" opacity=".65"/>`:'';
-  const crown=t>=6?`<path d="M19 10L22 1L28 8L34 1L37 10Z" fill="${color}"/>`:'';
+  const {color,t,d}=r,wing=t>=2?`<path d="M3 12L15 18V32L8 26ZM53 12L41 18V32L48 26Z" fill="${color}" opacity=".65"/>`:'';
+  const crown=t>=4?`<path d="M19 10L22 1L28 8L34 1L37 10Z" fill="${color}"/>`:'';
   const pips=[...Array(d)].map((_,i)=>`<circle cx="${28+(i-(d-1)/2)*9}" cy="50" r="3" fill="${color}"/>`).join('');
-  return `<svg viewBox="0 0 56 55" aria-hidden="true" style="width:${size}px;flex:none">${wing}${crown}<path d="M28 7L44 18L40 36L28 45L16 36L12 18Z" fill="${color}"/><path d="M28 7L44 18L28 26L12 18Z" fill="#fff" opacity=".28"/><path d="M28 26L40 36L28 45L16 36Z" fill="#000" opacity=".25"/>${t>=0?'<path d="M28 17L34 26L28 35L22 26Z" fill="#fff" opacity=".8"/>':''}${pips}</svg>`;
+  return `<svg viewBox="0 0 56 55" aria-hidden="true" class="${t===5?'eternal':''}" style="width:${size}px;flex:none">${wing}${crown}<path d="M28 7L44 18L40 36L28 45L16 36L12 18Z" fill="${color}"/><path d="M28 7L44 18L28 26L12 18Z" fill="#fff" opacity=".28"/><path d="M28 26L40 36L28 45L16 36Z" fill="#000" opacity=".25"/>${t>=0?'<path d="M28 17L34 26L28 35L22 26Z" fill="#fff" opacity=".8"/>':''}${pips}</svg>`;
 }
 const setXp=s=>10+Math.max((+s.kg||0)*(+s.r||0)/12,(+s.r||0)/2);
 function xpLabel(name,total){
@@ -520,14 +523,23 @@ function setsList(sets){
 }
 function ranksCard(){
   const xp={};
-  const best={},used={};
+  const best={},used={},lastDay={};
+  const decay=(k,to)=>{
+    if(!lastDay[k])return 0;
+    const gap=Math.round((new Date(to)-new Date(lastDay[k]))/864e5);
+    const rest=Object.entries(S.days).filter(([d,v])=>v.rest&&d>lastDay[k]&&d<=to).length;
+    return Math.max(0,gap-rest-10)*15;
+  };
   for(const [date,d] of Object.entries(S.days).sort())for(const s of d.sets||[]){
     const m=inferMuscle(s.e),score=(+s.r||0)*(1+(+s.kg||0)/30),key=date+m.muscle;
     const pr=best[s.e]&&score>best[s.e]?30:0;best[s.e]=Math.max(best[s.e]||0,score);
+    for(const k of [m.muscle,m.sec])if(k){xp[k]=Math.max(0,(xp[k]||0)-decay(k,date));lastDay[k]=date}
     const v=Math.min(setXp(s),Math.max(0,200-(used[key]||0)))+pr;used[key]=(used[key]||0)+v-pr;
     xp[m.muscle]=(xp[m.muscle]||0)+v;
     if(m.sec)xp[m.sec]=(xp[m.sec]||0)+v*.45;
   }
+  const lost={};
+  for(const k in lastDay){lost[k]=Math.min(xp[k]||0,decay(k,fmtKey()));xp[k]-=lost[k]}
   const all=Object.keys(MUSCLE_EN).map(k=>({k,x:Math.round(xp[k]||0),...rankOf(xp[k]||0)}));
   const by=Object.fromEntries(all.map(a=>[a.k,a]));
   const avg=all.reduce((a,m)=>a+m.i+m.p*(m.next?1:0),0)/all.length;
@@ -538,6 +550,9 @@ function ranksCard(){
   <div class="card" style="text-align:center">${badge(o,120)}<h2 style="margin:4px 0;color:${o.color}">${o.name.toUpperCase()}</h2><b>${orr} / 100 RR</b>${bar(orr,o.color)}
     <small>Next: ${LADDER[oi+1]?.name||'Top rank'} · Focus muscle: <b>${MUSCLE_EN[weak.k]}</b></small>
     <div style="display:flex;overflow-x:auto;gap:6px;margin-top:10px">${TIERS.map(([n,c],t)=>`<div style="flex:none;opacity:${t<=o.t?1:.35}">${badge({color:c,t,d:0},40)}<br><small style="font-size:10px">${n}</small></div>`).join('')}</div></div>
+  <div class="card eternal-card"><div style="display:flex;gap:12px;align-items:center">${badge({color:'#ffd54a',t:5,d:0},76)}<div style="flex:1"><b style="color:#ffd54a">THE ROAD TO ETERNAL</b><br><small>${Math.max(0,Math.ceil(11000-all.reduce((a,m)=>a+m.x,0)/all.length))} average XP to go. Only the most consistent athletes get the golden emblem.</small></div></div></div>
+  <details class="card"><summary>🏆 All ranks &amp; required XP</summary>${LADDER.slice(1).map(r=>`<div style="display:flex;gap:10px;align-items:center;margin:6px 0">${badge(r,36)}<b style="flex:1;color:${r.color}">${r.name}</b><small>${r.min.toLocaleString()} XP</small></div>`).join('')}<small>XP is per muscle. After 10 days without training a muscle it loses 15 XP a day.</small></details>
+  ${Object.values(lost).some(v=>v>0)?`<div class="card" style="color:var(--f)">📉 RR is dropping: ${Object.keys(lost).filter(k=>lost[k]>0).map(k=>`${MUSCLE_EN[k].split(' (')[0]} −${Math.round(lost[k])} XP`).join(', ')}</div>`:''}
   <div class="card">${bodyMap(k=>by[k].color)}</div>
   <div class="card">${[...all].sort((a,b)=>b.x-a.x).map(m=>`<div style="display:flex;gap:10px;align-items:center;margin:12px 0">${badge(m,52)}<div style="flex:1"><div style="display:flex;justify-content:space-between"><b>${MUSCLE_EN[m.k]}</b><small>${m.rr} RR</small></div><small style="color:${m.color}">${m.name}</small>${bar(m.rr,m.color)}<small>${m.next?`${Math.ceil(m.next.min-m.x)} XP to ${m.next.name}`:`${m.x} XP`}</small></div></div>`).join('')}
     <small>Each tier has 3 divisions. RR is your progress in the current division, earned from logged sets.</small></div></div>`;
@@ -645,11 +660,11 @@ const views={
     <div class="card hero">
       <div class="row" style="margin-bottom:10px">
         
-        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0"><small>יעד קלורי יומי (${MODES[g.mode]||'חיטוב'})</small><div style="white-space:nowrap;font-size:1.55rem;font-weight:700;color:${calColor(v('k'),g.k)}">${v('k')} <small style="font-size:.95rem">/ ${g.k}</small></div><span style="background:var(--card2);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:${calColor(v('k'),g.k)};font-weight:700;font-size:.85rem">${rem>=0?'נשארו '+rem:'עברת ב-'+(rem*-1)}</span></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0"><small>יעד קלורי יומי (${MODES[g.mode]||'חיטוב'})</small><div style="white-space:nowrap;font-size:1.55rem;font-weight:700;color:var(--y)">${v('k')} <small style="font-size:.95rem">/ ${g.k}</small></div><span style="background:var(--card2);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:${calColor(v('k'),g.k)};font-weight:700;font-size:.85rem">${rem>=0?'נשארו '+rem:'עברת ב-'+(rem*-1)}</span></div>
         
-      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#1d3b3a" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="${calColor(v('k'),g.k)}" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,v('k')/(g.k||1)*100)} 100" transform="rotate(-90 50 50)" opacity="${v('k')>0?1:0}"/><text x="50" y="63" text-anchor="middle" font-size="36">🍎</text></svg>
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#1d3b3a" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--y)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,v('k')/(g.k||1)*100)} 100" transform="rotate(-90 50 50)" opacity="${v('k')>0?1:0}"/><text x="50" y="63" text-anchor="middle" font-size="36">🍎</text></svg>
       </div>
-      ${bar('קלוריות',v('k'),g.k,calColor(v('k'),g.k))}
+      ${bar('קלוריות',v('k'),g.k,'var(--y)')}
       ${bar('חלבון (ג׳)',v('p'),g.p,'var(--p)')}
       ${bar('פחמימות (ג׳)',v('c'),g.c,'var(--c)')}
       ${bar('שומן (ג׳)',v('f'),g.f,'var(--f)')}
@@ -762,7 +777,7 @@ const views={
         <div class="row" style="margin:6px 0">
           <label class="btn-y" style="flex:1;text-align:center;padding:13px;border-radius:12px;cursor:pointer">
             📷 צלם עכשיו
-            <input type="file" accept="image/*" capture="environment" hidden onchange="scan(this.files[0])">
+            <input type="file" accept="image/*" capture="environment" data-meal hidden onchange="scan(this.files[0])">
           </label>
           <label class="btn-ghost" style="flex:1;text-align:center;padding:13px;border-radius:12px;cursor:pointer">
             🖼️ מהגלריה
@@ -1036,7 +1051,7 @@ function renderNav(){
   $('#nav').innerHTML=
     nb(0,'▦','Dashboard')+
     nb(1,'🍽️','Food')+
-    `<button class="plus" aria-label="Snap Meal" onclick="foodMode='photo';editIdx=null;goTo(1);setTimeout(()=>$('#page-food input[capture]')?.click(),120)">+</button>`+
+    `<button class="plus" aria-label="Snap Meal" onclick="foodMode='photo';editIdx=null;goTo(1);setTimeout(()=>$('#page-food input[data-meal]')?.click(),120)">+</button>`+
     nb(2,'🏋️','Workout')+
     nb(3,'⚙️','More');
 }
@@ -1486,7 +1501,7 @@ function warnings(){
 }
 const {home,food,gym}=views;
 views.home=()=>warnings()+home()+weekCard();
-views.food=()=>food()+foodExtras();
+views.food=()=>foodExtras()+food();
 views.gym=()=>activeCard()+gym();
 render();
 </script>
