@@ -486,7 +486,7 @@ const taskEditor=()=>S.tasks.map((t,i)=>`<div style="margin:10px 0"><div class="
   '<div class="row"><input id="newTask" placeholder="משימה חדשה"><button class="pill btn-y" onclick="addTask()">הוסף</button></div>';
 
 // muscle ranks
-const TIERS=[['Iron','#6b7280',1],['Bronze','#b87333',200],['Silver','#c3c9d4',500],['Gold','#e0aa22',1000],['Platinum','#22b8cf',1800],['Diamond','#c084fc',3000],['Ascendant','#22c55e',4800],['Immortal','#e11d48',7200],['Radiant','#fde68a',11000]];
+const TIERS=[['Spark','#6b7280',1],['Ember','#b87333',200],['Forged','#c3c9d4',500],['Vanguard','#e0aa22',1000],['Athlete','#22b8cf',1800],['Titan','#c084fc',3000],['Phantom','#22c55e',4800],['Apex','#e11d48',7200],['Eternal','#fde68a',11000]];
 const LADDER=[{name:'Unranked',color:'#4a4a4a',min:0,t:-1,d:0}];
 TIERS.forEach(([n,color,min],t)=>{
   if(t===8)return LADDER.push({name:n,color,min,t,d:0});
