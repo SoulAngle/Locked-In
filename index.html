@@ -880,7 +880,7 @@ const views={
       `:`
         <div class="row" style="margin-bottom:8px">
           <small>${tpl.title}<br><b>${tpl.exercises.length} תרגילים · ${tpl.exercises.reduce((a,x)=>a+planOf(x).sets,0)} סטים</b></small>
-          <button class="pill btn-y" onclick="applyWorkoutTemplate(activeWorkoutTpl)">הוסף אימון מלא</button>
+          <button class="pill btn-y" onclick="applyWorkoutTemplate(activeWorkoutTpl)">התחל אימון</button>
         </div>
         <div>
           ${tpl.exercises.map((ex,idx)=>`
@@ -1377,6 +1377,113 @@ if(!S.tdeeFix){
   if(S.goal.k>r.k+500)Object.assign(S.goal,{k:r.k,p:r.p,c:r.c,f:r.f});
   save();
 }
+render();
+</script>
+<script>
+// ---- v26: plan vs done, progression, barcode, weekly summary, safety nets ----
+const yKey=(n=1)=>{const d=new Date(curKey()+'T12:00:00');d.setDate(d.getDate()-n);return fmtKey(d)};
+
+// templates now create PLANNED sets; only completed ones count (XP, volume, map)
+pushSets=ex=>{const p=planOf(ex),d=day();d.plan=d.plan||[];for(let i=0;i<p.sets;i++)d.plan.push({e:ex.e,kg:p.kg,r:p.reps,rir:ex.rir})};
+applyWorkoutTemplate=key=>{
+  activeWorkoutTpl=key;
+  const t=WORKOUT_TEMPLATES[key==='auto'?detectWorkoutForDate(selectedDate):key];
+  if(!t)return;
+  const have=new Set([...day().sets,...(day().plan||[])].map(s=>s.e));
+  t.exercises.filter(x=>!have.has(x.e)).forEach(pushSets);done();
+};
+function lastTime(e){
+  const k=Object.keys(S.days).filter(k=>k<curKey()&&S.days[k].sets?.some(s=>s.e===e)).sort().pop();
+  return k?S.days[k].sets.filter(s=>s.e===e):null;
+}
+function hint(e){
+  const l=lastTime(e);if(!l)return 'פעם ראשונה: בחר קצב נשלט והשאר 2 חזרות בקנה';
+  const ex=Object.values(WORKOUT_TEMPLATES).flatMap(t=>t.exercises).find(x=>x.e===e),top=+(ex?.reps.match(/\d+/g)||[]).pop()||15;
+  const min=Math.min(...l.map(s=>+s.r));
+  return `פעם קודמת: ${l.map(s=>s.kg+'×'+s.r).join(', ')} · `+(min>=top?'הגעת לראש הטווח: ירידה של 3 שניות, עצירה למטה או צד אחד':`נסה ${min+1} חזרות`);
+}
+function finishSet(){
+  const s=day().plan.shift();s.r=+$('#aReps').value||s.r;const kg=$('#aKg').value;if(kg!=='')s.kg=+kg;
+  day().sets.push(s);done();startTimer(timerState.total||90);
+}
+function skipSet(){day().plan.shift();done()}
+function clearPlan(){day().plan=[];done()}
+function activeCard(){
+  const p=day().plan||[];if(!p.length)return '';
+  const s=p[0],left=p.filter(x=>x.e===s.e).length;
+  return `<div class="card hero"><small>אימון פעיל · נשארו ${p.length} סטים</small><h2 dir="ltr" style="text-align:right;margin:6px 0">${esc(s.e)}</h2>
+  <small>בתרגיל הזה: עוד ${left} סטים · ${hint(s.e)}</small>
+  <div class="row" style="margin:8px 0"><label style="flex:1"><small>חזרות / שניות</small><input id="aReps" type="number" value="${s.r}"></label><label style="flex:1"><small>ק״ג</small><input id="aKg" type="number" value="${s.kg}"></label></div>
+  <button class="btn-y" style="width:100%" onclick="finishSet()">✓ סיימתי סט (מתחיל מנוחה)</button>
+  <div class="row" style="margin-top:8px"><button class="pill btn-ghost" onclick="skipSet()">דלג</button><button class="pill btn-ghost" onclick="clearPlan()">בטל תוכנית</button></div></div>`;
+}
+function weekCard(){
+  const keys=[0,1,2,3,4,5,6].map(yKey),ds=keys.map(k=>S.days[k]).filter(Boolean);
+  const food=ds.filter(d=>d.meals?.length),avg=f=>food.length?Math.round(food.reduce((a,d)=>a+sum(d,f),0)/food.length):0;
+  const w=keys.map(k=>S.days[k]?.weight).filter(Boolean),m={};
+  ds.forEach(d=>d.sets?.forEach(s=>{const k=inferMuscle(s.e).muscle;m[k]=(m[k]||0)+1}));
+  return `<h2>סיכום 7 ימים</h2><div class="card"><div>ממוצע: <b>${avg('k')}</b> קק״ל · <b>${avg('p')}</b> ג׳ חלבון</div>
+  <div>אימונים: <b>${ds.filter(d=>d.sets?.length).length}</b>${w.length>1?` · משקל: <b dir="ltr" style="color:${weightColor(w[0]-w.at(-1))}">${(w[0]-w.at(-1)).toFixed(1)} kg</b>`:''}</div>
+  <small>סטים לכל שריר: ${Object.keys(MUSCLE_LABELS).map(k=>`${MUSCLE_LABELS[k]} ${m[k]||0}`).join(' · ')}</small></div>`;
+}
+
+// barcode -> Open Food Facts (values per 100 g, scaled to the entered grams)
+async function lookupCode(code){
+  code=String(code).replace(/\D/g,'');const msg=$('#bcMsg'),g=+$('#bcG').value||100;
+  if(!code)return;
+  msg.textContent='מחפש…';
+  try{
+    const j=await (await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,nutriments`)).json();
+    const n=j.product?.nutriments;
+    if(!n||n['energy-kcal_100g']==null){msg.textContent='המוצר לא נמצא או חסרים בו ערכים. הזן ידנית.';return}
+    const v=x=>Math.round((+n[x+'_100g']||0)*g)/100;
+    draft={n:`${j.product.product_name||code} (${g}g)`,k:Math.round(v('energy-kcal')),p:v('proteins'),c:v('carbohydrates'),f:v('fat'),fib:v('fiber'),sat:v('saturated-fat'),sug:v('sugars'),note:'Open Food Facts',hint:''};
+    render();
+  }catch(e){msg.textContent='אין חיבור למאגר. נסה שוב.'}
+}
+async function scanPhoto(file){
+  if(!file)return;
+  try{
+    const r=await new BarcodeDetector().detect(await createImageBitmap(file));
+    if(r[0]){$('#bcCode').value=r[0].rawValue;return lookupCode(r[0].rawValue)}
+  }catch(e){}
+  $('#bcMsg').textContent='לא זוהה ברקוד. הקלד את המספר.';
+}
+function copyYesterday(){
+  const y=S.days[yKey()]?.meals?.filter(m=>m.cat===activeCat)||[];
+  if(!y.length)return alert('אין אתמול ארוחה בקטגוריה הזו');
+  day().meals.push(...y.map(m=>({...m})));done();
+}
+const foodExtras=()=>`<div class="card"><b>📷 סריקת ברקוד</b>
+  <div class="row" style="margin:8px 0"><input id="bcCode" inputmode="numeric" placeholder="מספר ברקוד"><input id="bcG" type="number" value="100" style="width:80px" aria-label="גרמים"><small>ג׳</small></div>
+  <div class="row"><label class="pill btn-y">צלם ברקוד<input type="file" accept="image/*" capture="environment" hidden onchange="scanPhoto(this.files[0])"></label><button class="pill btn-ghost" onclick="lookupCode($('#bcCode').value)">חפש</button><button class="pill btn-ghost" onclick="copyYesterday()">העתק מאתמול</button></div>
+  <small id="bcMsg"></small></div>`;
+
+// undo delete
+let trash=null;
+const realDel=del;
+del=(k,i)=>{
+  trash={k,i,key:curKey(),item:day()[k][i]};realDel(k,i);
+  document.getElementById('undo')?.remove();
+  const b=document.createElement('button');b.id='undo';b.className='btn-y';b.textContent='↩ בטל מחיקה';
+  b.style.cssText='position:fixed;bottom:100px;right:16px;z-index:50';
+  b.onclick=()=>{if(trash&&trash.key===curKey()){day()[trash.k].splice(trash.i,0,trash.item);done()}b.remove()};
+  document.body.appendChild(b);setTimeout(()=>b.remove(),6000);
+};
+
+// backup reminder + macro/calorie mismatch
+const realBackup=backup;
+backup=()=>{realBackup();S.lastBackup=fmtKey();done()};
+function warnings(){
+  const g=S.goal,m=Math.round(4*g.p+4*g.c+9*g.f);
+  const old=!S.lastBackup||(new Date(fmtKey())-new Date(S.lastBackup))/864e5>=7;
+  return (old?'<div class="card"><b>💾 לא גיבית בשבוע האחרון</b> <button class="pill btn-y" onclick="backup()">גבה עכשיו</button></div>':'')+
+    (Math.abs(m-g.k)>g.k*.07?`<div class="card" style="color:${MID}">⚠️ המאקרו שלך שווה ${m} קק״ל, והיעד הוא ${g.k}</div>`:'');
+}
+const {home,food,gym}=views;
+views.home=()=>warnings()+home()+weekCard();
+views.food=()=>foodExtras()+food();
+views.gym=()=>activeCard()+gym();
 render();
 </script>
 </body>
