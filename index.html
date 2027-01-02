@@ -248,31 +248,31 @@ const WORKOUT_TEMPLATES={
     title:'Workout A (ראשון & חמישי)',
     days:[0,4],
     exercises:[
-      {e:'Weighted pushups',muscle:'chest',sec:'triceps',sets:3,reps:'8-15',kg:12,rir:2},
+      {e:'Weighted pushups',muscle:'chest',sec:'triceps',sets:3,reps:'8-15',kg:7,rir:2},
       {e:'Negative pull-ups',muscle:'back',sec:'biceps',sets:3,reps:'8-15',kg:0,rir:2},
-      {e:'Overhead press',muscle:'shoulders',sec:'triceps',sets:3,reps:'8-15',kg:12,rir:2},
-      {e:'Biceps curls',muscle:'biceps',sec:null,sets:3,reps:'12-20',kg:12,rir:2},
-      {e:'Skullcrusher',muscle:'triceps',sec:null,sets:3,reps:'15-20',kg:12,rir:2},
+      {e:'Overhead press',muscle:'shoulders',sec:'triceps',sets:3,reps:'8-15',kg:7,rir:2},
+      {e:'Biceps curls',muscle:'biceps',sec:null,sets:3,reps:'12-20',kg:7,rir:2},
+      {e:'Skullcrusher',muscle:'triceps',sec:null,sets:3,reps:'15-20',kg:7,rir:2},
       {e:'Plank',muscle:'core',sec:null,sets:3,reps:'30-60s',kg:0,rir:2},
-      {e:'Lateral raise',muscle:'shoulders',sec:null,sets:3,reps:'8-15',kg:12,rir:2},
-      {e:'Front squat',muscle:'quads',sec:'core',sets:3,reps:'8-15',kg:12,rir:2},
-      {e:'Romanian deadlift',muscle:'hamstrings',sec:'back',sets:3,reps:'8-15',kg:12,rir:2},
-      {e:'Calf raise',muscle:'calves',sec:null,sets:3,reps:'15-25',kg:12,rir:2}
+      {e:'Lateral raise',muscle:'shoulders',sec:null,sets:3,reps:'8-15',kg:7,rir:2},
+      {e:'Front squat',muscle:'quads',sec:'core',sets:3,reps:'8-15',kg:7,rir:2},
+      {e:'Romanian deadlift',muscle:'hamstrings',sec:'back',sets:3,reps:'8-15',kg:7,rir:2},
+      {e:'Calf raise',muscle:'calves',sec:null,sets:3,reps:'15-25',kg:7,rir:2}
     ]
   },
   B:{
     title:'Workout B (שלישי & שישי)',
     days:[2,5],
     exercises:[
-      {e:'Overhead press',muscle:'shoulders',sec:'triceps',sets:3,reps:'8-15',kg:12,rir:2},
-      {e:'Dumbbell row',muscle:'back',sec:'biceps',sets:3,reps:'8-15',kg:12,rir:2},
-      {e:'Incline bench press / decline pushups',muscle:'chest',sec:'triceps',sets:3,reps:'8-15',kg:12,rir:2},
-      {e:'Hammer curl',muscle:'biceps',sec:'triceps',sets:3,reps:'12-20',kg:12,rir:2},
+      {e:'Overhead press',muscle:'shoulders',sec:'triceps',sets:3,reps:'8-15',kg:7,rir:2},
+      {e:'Dumbbell row',muscle:'back',sec:'biceps',sets:3,reps:'8-15',kg:7,rir:2},
+      {e:'Incline bench press / decline pushups',muscle:'chest',sec:'triceps',sets:3,reps:'8-15',kg:7,rir:2},
+      {e:'Hammer curl',muscle:'biceps',sec:'triceps',sets:3,reps:'12-20',kg:7,rir:2},
       {e:'Plank',muscle:'core',sec:null,sets:3,reps:'30-60s',kg:0,rir:2},
-      {e:'Lateral raise',muscle:'shoulders',sec:null,sets:3,reps:'15-20',kg:12,rir:2},
-      {e:'Lunges',muscle:'quads',sec:'calves',sets:3,reps:'12-15',kg:12,rir:2},
-      {e:'Front squat',muscle:'quads',sec:'core',sets:3,reps:'8-12',kg:12,rir:2},
-      {e:'Calf raise',muscle:'calves',sec:null,sets:3,reps:'15-25',kg:12,rir:2}
+      {e:'Lateral raise',muscle:'shoulders',sec:null,sets:3,reps:'15-20',kg:7,rir:2},
+      {e:'Lunges',muscle:'quads',sec:'calves',sets:3,reps:'12-15',kg:7,rir:2},
+      {e:'Front squat',muscle:'quads',sec:'core',sets:3,reps:'8-12',kg:7,rir:2},
+      {e:'Calf raise',muscle:'calves',sec:null,sets:3,reps:'15-25',kg:7,rir:2}
     ]
   }
 };
@@ -323,7 +323,7 @@ function muscleScores(sets){
   const scores={chest:0,back:0,shoulders:0,biceps:0,triceps:0,core:0,quads:0,hamstrings:0,calves:0};
   for(const s of (sets||[])){
     const m=inferMuscle(s.e);
-    const load=Math.max(1,(+s.kg||12)*Math.max(1,+s.r||10)/120);
+    const load=Math.max(1,(+s.kg||7)*Math.max(1,+s.r||10)/120);
     if(m.muscle&&scores[m.muscle]!==undefined)scores[m.muscle]+=load;
     if(m.sec&&scores[m.sec]!==undefined)scores[m.sec]+=load*0.45;
   }
@@ -355,33 +355,30 @@ function bodyHeatmapSvg(sets){
     </div></div>`;
 }
 
+const planOf=ex=>S.plan?.[ex.e]||{sets:ex.sets,reps:parseInt(ex.reps,10)||12,kg:ex.kg};
+function setPlan(tpl,idx,key,val){
+  const ex=WORKOUT_TEMPLATES[tpl].exercises[idx];
+  const v=Math.max(key==='kg'?0:1,Math.min(key==='sets'?10:500,+val||0));
+  S.plan={...S.plan,[ex.e]:{...planOf(ex),[key]:key==='kg'?v:Math.round(v)}};
+  done();
+}
+function pushSets(ex){
+  const p=planOf(ex);
+  for(let i=0;i<p.sets;i++)day().sets.push({e:ex.e,kg:p.kg,r:p.reps,rir:ex.rir});
+}
 function applyWorkoutTemplate(tplKey){
   const effective=tplKey==='auto'?detectWorkoutForDate(selectedDate):tplKey;
   activeWorkoutTpl=tplKey;
   const tpl=WORKOUT_TEMPLATES[effective];
   if(!tpl)return;
-  const d=day();
-  // Avoid duplicating if already applied with identical exercise count on same day
-  const existingNames=new Set(d.sets.map(s=>s.e));
-  for(const ex of tpl.exercises){
-    if(existingNames.has(ex.e))continue;
-    const repNum=parseInt(ex.reps,10)||12;
-    for(let i=0;i<ex.sets;i++){
-      d.sets.push({e:ex.e,kg:ex.kg,r:repNum,rir:ex.rir});
-    }
-  }
+  const have=new Set(day().sets.map(x=>x.e));
+  tpl.exercises.filter(ex=>!have.has(ex.e)).forEach(pushSets);
   done();
 }
-
 function addSingleTemplateExercise(tplKey,idx){
-  const tpl=WORKOUT_TEMPLATES[tplKey];
-  if(!tpl||!tpl.exercises[idx])return;
-  const ex=tpl.exercises[idx];
-  const repNum=parseInt(ex.reps,10)||12;
-  const d=day();
-  for(let i=0;i<ex.sets;i++){
-    d.sets.push({e:ex.e,kg:ex.kg,r:repNum,rir:ex.rir});
-  }
+  const ex=WORKOUT_TEMPLATES[tplKey]?.exercises[idx];
+  if(!ex)return;
+  pushSets(ex);
   done();
 }
 
@@ -489,14 +486,26 @@ const taskEditor=()=>S.tasks.map((t,i)=>`<div style="margin:10px 0"><div class="
   '<div class="row"><input id="newTask" placeholder="משימה חדשה"><button class="pill btn-y" onclick="addTask()">הוסף</button></div>';
 
 // muscle ranks
-const RANKS=[[0,'Unranked','#4a4a4a'],[1,'Beginner','#b87333'],[600,'Novice','#c3c9d4'],[1500,'Intermediate','#e0aa22'],[3500,'Advanced','#3b82f6'],[8000,'Elite','#d91c32']];
+const TIERS=[['Iron','#6b7280',1],['Bronze','#b87333',200],['Silver','#c3c9d4',500],['Gold','#e0aa22',1000],['Platinum','#22b8cf',1800],['Diamond','#c084fc',3000],['Ascendant','#22c55e',4800],['Immortal','#e11d48',7200],['Radiant','#fde68a',11000]];
+const LADDER=[{name:'Unranked',color:'#4a4a4a',min:0,t:-1,d:0}];
+TIERS.forEach(([n,color,min],t)=>{
+  if(t===8)return LADDER.push({name:n,color,min,t,d:0});
+  const step=(TIERS[t+1][2]-min)/3;
+  for(let d=0;d<3;d++)LADDER.push({name:`${n} ${d+1}`,color,min:Math.round(min+step*d),t,d:d+1});
+});
 const MUSCLE_EN={chest:'Chest',back:'Back',shoulders:'Shoulders',biceps:'Arms (biceps & forearms)',triceps:'Triceps',core:'Abs',quads:'Quads',hamstrings:'Hamstrings & glutes',calves:'Calves'};
 function rankOf(x){
-  const i=x<1?0:RANKS.findLastIndex(r=>x>=r[0]),next=RANKS[i+1];
-  const p=next?(x-RANKS[i][0])/(next[0]-RANKS[i][0]):1;
-  return {i,name:RANKS[i][1],color:RANKS[i][2],next,p,score:i?Math.round(Math.min(120,i*20+p*20)):0};
+  const i=LADDER.findLastIndex(r=>x>=r.min),next=LADDER[i+1];
+  const p=next?(x-LADDER[i].min)/(next.min-LADDER[i].min):1;
+  return {i,...LADDER[i],next,p,rr:i?Math.min(99,Math.floor(p*100)):0};
 }
-const badge=(color,n)=>`<svg viewBox="0 0 48 40" style="width:48px;flex:none"><path d="M2 6L14 14V30L6 22ZM46 6L34 14V30L42 22Z" fill="${color}" opacity=".7"/><path d="M24 3L39 12V29L24 38L9 29V12Z" fill="${color}"/><text x="24" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke">${n}</text></svg>`;
+// own emblem design: gem grows more spikes with the tier, pips show the division
+function badge(r,size=48){
+  const {color,t,d}=r,wing=t>=3?`<path d="M3 12L15 18V32L8 26ZM53 12L41 18V32L48 26Z" fill="${color}" opacity=".65"/>`:'';
+  const crown=t>=6?`<path d="M19 10L22 1L28 8L34 1L37 10Z" fill="${color}"/>`:'';
+  const pips=[...Array(d)].map((_,i)=>`<circle cx="${28+(i-(d-1)/2)*9}" cy="50" r="3" fill="${color}"/>`).join('');
+  return `<svg viewBox="0 0 56 55" aria-hidden="true" style="width:${size}px;flex:none">${wing}${crown}<path d="M28 7L44 18L40 36L28 45L16 36L12 18Z" fill="${color}"/><path d="M28 7L44 18L28 26L12 18Z" fill="#fff" opacity=".28"/><path d="M28 26L40 36L28 45L16 36Z" fill="#000" opacity=".25"/>${t>=0?'<path d="M28 17L34 26L28 35L22 26Z" fill="#fff" opacity=".8"/>':''}${pips}</svg>`;
+}
 const setXp=s=>10+Math.max((+s.kg||0)*(+s.r||0)/12,(+s.r||0)/2);
 function xpLabel(name,total){
   const m=inferMuscle(name),en=k=>MUSCLE_EN[k].split(' (')[0];
@@ -518,13 +527,17 @@ function ranksCard(){
   }
   const all=Object.keys(MUSCLE_EN).map(k=>({k,x:Math.round(xp[k]||0),...rankOf(xp[k]||0)}));
   const by=Object.fromEntries(all.map(a=>[a.k,a]));
-  const score=Math.round(all.reduce((a,m)=>a+m.score,0)/all.length);
-  const tier=RANKS[Math.min(5,Math.floor(score/20))];
-  return `<div dir="ltr" style="text-align:left"><h2>Muscle rank</h2>
-  <div class="card" style="display:flex;gap:12px;align-items:center">${badge(tier[2],score)}<div><b>${tier[1]}</b><br><small>Average of all muscles, based on logged sets</small></div></div>
-  <div class="card">${bodyMap(k=>by[k].color)}
-    <div style="display:flex;justify-content:space-between;margin-top:8px">${RANKS.slice(1).map(r=>`<div style="text-align:center">${badge(r[2],'★')}<br><small style="font-size:10px">${r[1]}</small></div>`).join('')}</div></div>
-  <div class="card">${[...all].sort((a,b)=>b.x-a.x).map(m=>`<div style="display:flex;gap:10px;align-items:center;margin:10px 0">${badge(m.color,m.score)}<div style="flex:1"><b>${MUSCLE_EN[m.k]}</b><br><small>${m.name}${m.next?` · ${Math.ceil(m.next[0]-m.x)} XP to ${m.next[1]}`:''}</small><div class="bar"><i style="width:${m.p*100}%;background:${m.next?m.next[2]:m.color}"></i></div></div></div>`).join('')}</div></div>`;
+  const avg=all.reduce((a,m)=>a+m.i+m.p*(m.next?1:0),0)/all.length;
+  const oi=Math.floor(avg),o=LADDER[oi],orr=Math.floor((avg-oi)*100);
+  const weak=all.reduce((a,m)=>m.x<a.x?m:a);
+  const bar=(p,c)=>`<div class="bar"><i style="width:${p}%;background:${c}"></i></div>`;
+  return `<div dir="ltr" style="text-align:left"><h2>Competitive rank</h2>
+  <div class="card" style="text-align:center">${badge(o,120)}<h2 style="margin:4px 0;color:${o.color}">${o.name.toUpperCase()}</h2><b>${orr} / 100 RR</b>${bar(orr,o.color)}
+    <small>Next: ${LADDER[oi+1]?.name||'Top rank'} · Focus muscle: <b>${MUSCLE_EN[weak.k]}</b></small>
+    <div style="display:flex;overflow-x:auto;gap:6px;margin-top:10px">${TIERS.map(([n,c],t)=>`<div style="flex:none;opacity:${t<=o.t?1:.35}">${badge({color:c,t,d:0},40)}<br><small style="font-size:10px">${n}</small></div>`).join('')}</div></div>
+  <div class="card">${bodyMap(k=>by[k].color)}</div>
+  <div class="card">${[...all].sort((a,b)=>b.x-a.x).map(m=>`<div style="display:flex;gap:10px;align-items:center;margin:12px 0">${badge(m,52)}<div style="flex:1"><div style="display:flex;justify-content:space-between"><b>${MUSCLE_EN[m.k]}</b><small>${m.rr} RR</small></div><small style="color:${m.color}">${m.name}</small>${bar(m.rr,m.color)}<small>${m.next?`${Math.ceil(m.next.min-m.x)} XP to ${m.next.name}`:`${m.x} XP`}</small></div></div>`).join('')}
+    <small>Each tier has 3 divisions. RR is your progress in the current division, earned from logged sets.</small></div></div>`;
 }
 
 const hasAnyActivity=d=>d&&((d.meals&&d.meals.length>0)||(d.sets&&d.sets.length>0)||(d.water>0)||(d.steps>0)||(d.weight>0)||(d.done&&d.done.length>0));
@@ -866,7 +879,7 @@ const views={
         </div>
       `:`
         <div class="row" style="margin-bottom:8px">
-          <small>${tpl.title}</small>
+          <small>${tpl.title}<br><b>${tpl.exercises.length} תרגילים · ${tpl.exercises.reduce((a,x)=>a+planOf(x).sets,0)} סטים</b></small>
           <button class="pill btn-y" onclick="applyWorkoutTemplate(activeWorkoutTpl)">הוסף אימון מלא</button>
         </div>
         <div>
@@ -875,9 +888,9 @@ const views={
               <div>
                 <b>${esc(ex.e)}</b>
                 <div class="ex-meta">${MUSCLE_LABELS[ex.muscle]||ex.muscle}</div>
-                <div dir="ltr" style="text-align:right"><b>${ex.sets} sets × ${ex.reps} reps</b> <small>RIR ${ex.rir}</small></div>
-                <div class="ex-meta" dir="ltr" style="text-align:right;color:var(--y)">${xpLabel(ex.e,ex.sets*setXp({kg:ex.kg,r:parseInt(ex.reps,10)||12}))}</div>
-                <div class="ex-meta">ה-XP לפי ${parseInt(ex.reps,10)||12} חזרות ו-${ex.kg} ק״ג</div>
+                <div dir="ltr" style="display:flex;gap:6px;margin:6px 0">${[['sets','Sets'],['reps',ex.reps.endsWith('s')?'Seconds':'Reps'],['kg','Kg']].map(([k,l])=>`<label style="flex:1;text-align:center"><small>${l}</small><input type="number" inputmode="decimal" style="text-align:center;padding:6px" value="${planOf(ex)[k]}" onchange="setPlan('${effKey}',${idx},'${k}',this.value)"></label>`).join('')}</div>
+                <small>טווח מומלץ: <span dir="ltr">${ex.reps}</span> · RIR ${ex.rir}</small>
+                <div class="ex-meta" dir="ltr" style="text-align:right;color:var(--y)">${xpLabel(ex.e,planOf(ex).sets*setXp({kg:planOf(ex).kg,r:planOf(ex).reps}))}</div>
               </div>
               <button class="pill btn-ghost" onclick="addSingleTemplateExercise('${effKey}',${idx})">+ הוסף</button>
             </div>
@@ -891,7 +904,7 @@ const views={
       <small>שאל על טכניקה, עומסים, החלפת תרגיל או התאוששות:</small>
       <div class="ask-box">
         <div class="ask-row">
-          <input id="qaGymInput" placeholder="למשל: איך להתקדם ב-Overhead press עם משקולת 12 ק״ג?" value="${esc(qaGym.q)}">
+          <input id="qaGymInput" placeholder="למשל: איך להתקדם ב-Overhead press עם משקולת 7 ק״ג?" value="${esc(qaGym.q)}">
           <button class="btn-y" onclick="askGymCoach()">${qaGym.loading?'...':'שאל'}</button>
         </div>
         ${qaGym.a?`<div class="coach-out">${esc(qaGym.a)}</div>`:''}
@@ -910,12 +923,13 @@ const views={
       <datalist id="exs">${[...new Set(allPresets)].map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
       <small id="prev" style="display:block;min-height:18px;margin:2px 0"></small>
       <div class="row">
-        <input id="kg" type="number" placeholder="ק״ג" value="12">
+        <input id="kg" type="number" placeholder="ק״ג" value="7">
+        <input id="nsets" type="number" placeholder="סטים" min="1" max="10">
         <input id="reps" type="number" placeholder="חזרות">
         <input id="rir" type="number" placeholder="RIR">
       </div>
       <div class="row" style="margin-top:8px">
-        <button class="btn-y" style="flex:1" onclick="addSet()">שמור סט</button>
+        <button class="btn-y" style="flex:1" onclick="addSet()">שמור סטים</button>
         <button class="btn-ghost" onclick="startTimer(timerState.total||90)">⏱️ <span id="t">90ש׳ מנוחה</span></button>
       </div>
       <div class="timer-box" id="timerBox">
@@ -1114,7 +1128,7 @@ function addMeal(){
 }
 
 function again(i){day().meals.push({...recents()[i],cat:activeCat});catPicked=false;done()}
-function addSet(){const e=$('#ex').value.trim();if(!e)return;day().sets.push({e,kg:+$('#kg').value,r:+$('#reps').value,rir:+$('#rir').value});done()}
+function addSet(){const e=$('#ex').value.trim();if(!e)return;const n=Math.max(1,Math.min(10,Math.round(+$('#nsets').value)||1));for(let i=0;i<n;i++)day().sets.push({e,kg:+$('#kg').value,r:+$('#reps').value,rir:+$('#rir').value});done()}
 function last(){
   const e=$('#ex').value;
   const h=Object.entries(S.days).sort().reverse().find(([k,d])=>k<curKey()&&d.sets.some(s=>s.e==e));
