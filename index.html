@@ -1663,6 +1663,56 @@ ranksCard=()=>gymTab==='rank'?prevRanks()+rankExtras():'';
 views.gym=(f=>()=>f()+(gymTab==='train'?`${day().sets.length?'<button class="btn-y" style="width:100%" onclick="showSummary()">📋 סיכום אימון</button>':''}${graphCard()}${bossCard()}`:''))(views.gym);
 views.home=(f=>()=>{streak();return f()+chCard()+calCard()+`<div class="card"><small>🧊 הקפאות רצף: <b>${freezes}</b>/2 · אחת על כל 14 ימים רצופים</small></div>`})(views.home);
 render();
+
+// ---- v30: weight projection ("if you keep going like this") ----
+let projWeeks = 8;
+function calcRatePerWeek(){
+  const entries = Object.entries(S.days).filter(([,d])=>d && +d.weight > 0).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(entries.length >= 2){
+    const [k0,d0] = entries[0], [k1,d1] = entries.at(-1);
+    const days = (new Date(k1+'T12:00:00') - new Date(k0+'T12:00:00')) / 864e5;
+    if(days >= 3){
+      const rate = ((+d1.weight - +d0.weight) / days) * 7;
+      return { rate: Math.round(rate*100)/100, source: 'מגמת שקילות', baseW: +d1.weight };
+    }
+  }
+  const t = trend();
+  const baseW = t.length ? +t.at(-1) : (+day().weight || 108);
+  const g = S.goal || {};
+  const rate = (typeof g.weeklyRate === 'number' && g.weeklyRate !== 0)
+    ? g.weeklyRate
+    : ((g.baseTdee && g.k) ? Math.round(((g.k - g.baseTdee)*7/7700)*100)/100 : -0.45);
+  return { rate, source: 'קצב יעד / TDEE', baseW };
+}
+function projectCard(){
+  const {rate, source, baseW} = calcRatePerWeek();
+  const targetDate = new Date(selectedDate+'T12:00:00');
+  targetDate.setDate(targetDate.getDate() + projWeeks*7);
+  const pred = Math.max(35, Math.round((baseW + rate*projWeeks)*10)/10);
+  const delta = Math.round((pred - baseW)*10)/10;
+  const sign = delta > 0 ? '+' : '';
+  const presets = [[2,'שבועיים'],[4,'חודש'],[8,'חודשיים'],[12,'3 חודשים'],[24,'חצי שנה'],[52,'שנה']];
+  return `<div class="card">
+    <div class="row" style="margin-bottom:6px">
+      <div><b>🔮 תחזית משקל</b><br><small>אם תמשיך ככה (${source}: ${rate>0?'+':''}${rate} ק״ג/שבוע)</small></div>
+      <span class="tag" dir="ltr">${baseW.toFixed(1)} → ${pred.toFixed(1)} kg</span>
+    </div>
+    <div style="font-size:1.05rem;font-weight:700;margin:6px 0">
+      בעוד ${projWeeks} שבועות (${fmtKey(targetDate)}) תגיע לכ־<span style="color:${weightColor(delta)}">${pred.toFixed(1)} ק״ג</span>
+      <small style="color:${weightColor(delta)}">(${sign}${delta.toFixed(1)} ק״ג)</small>
+    </div>
+    <div class="range-tabs" style="grid-template-columns:repeat(3,1fr);margin-bottom:6px">
+      ${presets.map(([w,l])=>`<button class="${projWeeks===w?'on':''}" onclick="projWeeks=${w};render()">${l}</button>`).join('')}
+    </div>
+    <div class="row">
+      <small>זמן מותאם (שבועות):</small>
+      <input type="number" min="1" max="156" value="${projWeeks}" style="width:92px" onchange="projWeeks=Math.max(1,Math.min(156,+this.value||8));render()">
+    </div>
+  </div>`;
+}
+views.home = (f => () => f() + projectCard())(views.home);
+render();
+
 </script>
 </body>
 </html>
