@@ -465,7 +465,7 @@ const save=()=>{
 const sum=(d,x)=>d.meals.reduce((a,m)=>a+(+m[x]||0),0);
 const DOW=['א','ב','ג','ד','ה','ו','ש'];
 const onDay=(t,k)=>(S.taskDays[t]||[0,1,2,3,4,5,6]).includes(new Date(k+'T12:00:00').getDay());
-const ok=d=>{
+let ok=d=>{
   if(!d)return false;
   const k=Object.keys(S.days).find(x=>S.days[x]===d),l=S.tasks.filter(t=>onDay(t,k));
   return l.length>0&&l.filter(t=>d.done.includes(t)).length>=Math.ceil(l.length*.8);
@@ -520,8 +520,11 @@ function setsList(sets){
 }
 function ranksCard(){
   const xp={};
-  for(const d of Object.values(S.days))for(const s of d.sets||[]){
-    const m=inferMuscle(s.e),v=setXp(s);
+  const best={},used={};
+  for(const [date,d] of Object.entries(S.days).sort())for(const s of d.sets||[]){
+    const m=inferMuscle(s.e),score=(+s.r||0)*(1+(+s.kg||0)/30),key=date+m.muscle;
+    const pr=best[s.e]&&score>best[s.e]?30:0;best[s.e]=Math.max(best[s.e]||0,score);
+    const v=Math.min(setXp(s),Math.max(0,200-(used[key]||0)))+pr;used[key]=(used[key]||0)+v-pr;
     xp[m.muscle]=(xp[m.muscle]||0)+v;
     if(m.sec)xp[m.sec]=(xp[m.sec]||0)+v*.45;
   }
@@ -540,7 +543,7 @@ function ranksCard(){
     <small>Each tier has 3 divisions. RR is your progress in the current division, earned from logged sets.</small></div></div>`;
 }
 
-const hasAnyActivity=d=>d&&((d.meals&&d.meals.length>0)||(d.sets&&d.sets.length>0)||(d.water>0)||(d.steps>0)||(d.weight>0)||(d.done&&d.done.length>0));
+let hasAnyActivity=d=>d&&((d.meals&&d.meals.length>0)||(d.sets&&d.sets.length>0)||(d.water>0)||(d.steps>0)||(d.weight>0)||(d.done&&d.done.length>0));
 function streak(){
   let n=0,d=new Date();
   if(!hasAnyActivity(S.days[fmtKey(d)]))d.setDate(d.getDate()-1);
@@ -797,6 +800,7 @@ const views={
       <input id="i_note" placeholder="הערה שתישמר עם הארוחה (אופציונלי)" value="${esc(m.note||'')}">
       <div class="row" style="margin-top:8px">
         <button class="btn-y" style="flex:1" onclick="addMeal()">${editIdx!==null?'עדכן ארוחה':'שמור ל'+CATS[activeCat]}</button>
+        <button class="btn-ghost" onclick="clearDraft()">🗑️ נקה</button>
         ${editIdx!==null?`<button class="btn-ghost" onclick="editIdx=null;draft=null;render()">ביטול</button>`:''}
       </div>
     </div>
@@ -1482,8 +1486,69 @@ function warnings(){
 }
 const {home,food,gym}=views;
 views.home=()=>warnings()+home()+weekCard();
-views.food=()=>foodExtras()+food();
+views.food=()=>food()+foodExtras();
 views.gym=()=>activeCard()+gym();
+render();
+</script>
+<script>
+// ---- v27 ----
+function clearDraft(){draft=null;editIdx=null;lastPhotoData=null;catPicked=false;render()}
+
+// saved meals + "what can I eat now" (local only, no AI)
+S.favs=S.favs||[];
+function saveFav(i){const m=day().meals[+i];if(m&&!S.favs.some(f=>f.n===m.n)){const {cat,...v}=m;S.favs.push(v);done()}}
+function useFav(i){
+  const f=S.favs[i],x=+$('#fav'+i).value||1,m={...f,cat:activeCat,n:x===1?f.n:`${f.n} ×${x}`};
+  for(const k of ['k','p','c','f','fib','sat','sug'])if(m[k]!=null)m[k]=Math.round(m[k]*x*10)/10;
+  day().meals.push(m);done();
+}
+function favCard(){
+  const left=S.goal.k-sum(day(),'k');
+  const fit=S.favs.filter(f=>f.k<=left).sort((a,b)=>b.p/(b.k||1)-a.p/(a.k||1)).slice(0,3);
+  return `<div class="card"><b>⭐ ארוחות קבועות</b>
+  ${S.favs.map((f,i)=>`<div class="row" style="margin-top:8px"><span style="flex:1">${esc(f.n)} <small>${f.k} קק״ל</small></span><input id="fav${i}" type="number" step="0.5" value="1" style="width:64px" aria-label="מנות"><button class="pill btn-y" onclick="useFav(${i})">+</button><button class="pill" onclick="S.favs.splice(${i},1);done()">✕</button></div>`).join('')}
+  ${day().meals.length?`<select onchange="saveFav(this.value)" style="width:100%;margin-top:8px"><option value="">שמור ארוחה מהיום כקבועה…</option>${day().meals.map((m,i)=>`<option value="${i}">${esc(m.n)}</option>`).join('')}</select>`:''}
+  <div style="margin-top:8px"><small>מה לאכול עכשיו (${Math.max(0,Math.round(left))} קק״ל נשארו): ${fit.length?fit.map(f=>`${esc(f.n)} (${Math.round(f.p)} ג׳ חלבון)`).join(' · '):'שמור ארוחות קבועות כדי לקבל הצעות'}</small></div></div>`;
+}
+
+// editable workout plan
+for(const k in S.tpls||{})if(WORKOUT_TEMPLATES[k])WORKOUT_TEMPLATES[k].exercises=S.tpls[k];
+const saveTpls=()=>{S.tpls=Object.fromEntries(Object.entries(WORKOUT_TEMPLATES).map(([k,t])=>[k,t.exercises]));done()};
+function removeEx(k,i){if(confirm('להסיר את התרגיל מהתוכנית?')){WORKOUT_TEMPLATES[k].exercises.splice(i,1);saveTpls()}}
+function addEx(){
+  const e=$('#newEx').value.trim(),k=$('#newTpl').value;if(!e)return;
+  WORKOUT_TEMPLATES[k].exercises.push({e,muscle:$('#newMus').value,sec:null,sets:3,reps:'8-15',kg:7,rir:2});saveTpls();
+}
+const realInfer=inferMuscle;
+inferMuscle=n=>{const x=Object.values(WORKOUT_TEMPLATES).flatMap(t=>t.exercises).find(x=>x.e===n);return x?{muscle:x.muscle,sec:x.sec}:realInfer(n)};
+const editCard=()=>`<details class="card"><summary>✏️ עריכת תוכנית האימון</summary>
+  ${Object.entries(WORKOUT_TEMPLATES).map(([k,t])=>`<b>Workout ${k}</b>${t.exercises.map((x,i)=>`<div class="row"><span dir="ltr">${esc(x.e)}</span><button class="pill" onclick="removeEx('${k}',${i})">✕</button></div>`).join('')}`).join('')}
+  <input id="newEx" placeholder="שם תרגיל חדש"><div class="row"><select id="newTpl">${Object.keys(WORKOUT_TEMPLATES).map(k=>`<option>${k}</option>`).join('')}</select><select id="newMus">${Object.entries(MUSCLE_LABELS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="pill btn-y" onclick="addEx()">הוסף</button></div></details>`;
+
+// Train / Rank tabs + 48h recovery
+let gymTab='train';
+function recovery(){
+  const m={};[day(),S.days[yKey()]].forEach(d=>d?.sets?.forEach(s=>{const k=inferMuscle(s.e).muscle;m[k]=(m[k]||0)+1}));
+  const tired=Object.keys(m).filter(k=>m[k]>=6).map(k=>MUSCLE_LABELS[k]);
+  return tired.length?`<div class="card"><small>🔋 עומס גבוה ב-48 שעות: ${tired.join(', ')}. עדיף לתת להם לנוח.</small></div>`:'';
+}
+const realRanks=ranksCard;
+ranksCard=()=>gymTab==='rank'?realRanks():'';
+const gym27=views.gym;
+views.gym=()=>`<div class="cat-tabs">${[['train','Train'],['rank','Rank']].map(([k,l])=>`<button class="${gymTab===k?'on':''}" onclick="gymTab='${k}';render()">${l}</button>`).join('')}</div><div ${gymTab==='train'?'':'hidden'}>${recovery()}${gym27()}${editCard()}</div>`;
+views.food=(f=>()=>f()+favCard())(views.food);
+
+// sick / vacation day keeps the streak; waist tracking
+const act=hasAnyActivity,ok0=ok;
+hasAnyActivity=d=>!!d?.rest||act(d);
+ok=d=>!!d?.rest||ok0(d);
+function bodyCard(){
+  const w=Object.keys(S.days).filter(k=>S.days[k].waist).sort().map(k=>S.days[k].waist),d=day();
+  return `<div class="card"><div class="row"><b>📏 היקף מותניים (ס״מ)</b><input type="number" style="width:90px" value="${d.waist||''}" onchange="day().waist=+this.value;done()"></div>
+  ${w.length>1?`<small>שינוי מההתחלה: <span dir="ltr" style="color:${weightColor(w.at(-1)-w[0])}">${(w.at(-1)-w[0]).toFixed(1)}</span> ס״מ</small>`:''}
+  <button class="pill btn-ghost" style="margin-top:8px" onclick="day().rest=!day().rest;done()">${d.rest?'✓ יום מחלה / חופשה (בטל)':'🤒 סמן יום מחלה / חופשה'}</button></div>`;
+}
+views.home=(f=>()=>f()+bodyCard())(views.home);
 render();
 </script>
 </body>
