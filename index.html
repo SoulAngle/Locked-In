@@ -181,6 +181,13 @@ nav .plus{background:linear-gradient(180deg,#74b3ff,#2f6bf0);color:#06101f;borde
 .eternal{filter:drop-shadow(0 0 6px #ffd54a);animation:glow 1.8s ease-in-out infinite alternate}
 @keyframes glow{to{filter:drop-shadow(0 0 14px #ffb300)}}
 .eternal-card{border-color:#ffd54a;box-shadow:0 0 18px rgba(255,213,74,.25)}
+.toast,.overlay{position:fixed;z-index:60}
+.toast{top:24px;left:16px;right:16px;padding:14px;border-radius:14px;background:#ffd54a;color:#111;font-weight:700;text-align:center;animation:pop .4s}
+.overlay{inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.levelup{animation:pop .8s}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center;font-size:.75rem}
+.month span{padding:6px 0;border-radius:6px}
 </style>
 </head>
 <body>
@@ -521,6 +528,7 @@ function setsList(sets){
     <small>${l.length} sets · ${l.reduce((a,s)=>a+(+s.r||0),0)} reps total</small><br><small style="color:var(--y)">${xpLabel(e,l.reduce((a,s)=>a+setXp(s),0))}</small>
     ${l.map((s,n)=>`<div class="row" style="margin-top:8px"><span>Set ${n+1}: <b>${+s.r} reps</b> × ${+s.kg} kg <small>RIR ${+s.rir} · +${Math.round(setXp(s))} XP</small></span><button class="pill" onclick="del('sets',${s.i})">✕</button></div>`).join('')}</div>`).join('');
 }
+let xpCut=null,lastBy=null;
 function ranksCard(){
   const xp={};
   const best={},used={},lastDay={};
@@ -530,7 +538,7 @@ function ranksCard(){
     const rest=Object.entries(S.days).filter(([d,v])=>v.rest&&d>lastDay[k]&&d<=to).length;
     return Math.max(0,gap-rest-10)*15;
   };
-  for(const [date,d] of Object.entries(S.days).sort())for(const s of d.sets||[]){
+  for(const [date,d] of Object.entries(S.days).filter(e=>e[0]<=(xpCut||fmtKey())).sort())for(const s of d.sets||[]){
     const m=inferMuscle(s.e),score=(+s.r||0)*(1+(+s.kg||0)/30),key=date+m.muscle;
     const pr=best[s.e]&&score>best[s.e]?30:0;best[s.e]=Math.max(best[s.e]||0,score);
     for(const k of [m.muscle,m.sec])if(k){xp[k]=Math.max(0,(xp[k]||0)-decay(k,date));lastDay[k]=date}
@@ -538,10 +546,11 @@ function ranksCard(){
     xp[m.muscle]=(xp[m.muscle]||0)+v;
     if(m.sec)xp[m.sec]=(xp[m.sec]||0)+v*.45;
   }
+  for(const [k,v] of Object.entries(challengeBonus(xpCut||fmtKey())))xp[k]=(xp[k]||0)+v;
   const lost={};
-  for(const k in lastDay){lost[k]=Math.min(xp[k]||0,decay(k,fmtKey()));xp[k]-=lost[k]}
+  for(const k in lastDay){lost[k]=Math.min(xp[k]||0,decay(k,xpCut||fmtKey()));xp[k]-=lost[k]}
   const all=Object.keys(MUSCLE_EN).map(k=>({k,x:Math.round(xp[k]||0),...rankOf(xp[k]||0)}));
-  const by=Object.fromEntries(all.map(a=>[a.k,a]));
+  const by=Object.fromEntries(all.map(a=>[a.k,a]));lastBy=by;
   const avg=all.reduce((a,m)=>a+m.i+m.p*(m.next?1:0),0)/all.length;
   const oi=Math.floor(avg),o=LADDER[oi],orr=Math.floor((avg-oi)*100);
   const weak=all.reduce((a,m)=>m.x<a.x?m:a);
@@ -1564,6 +1573,95 @@ function bodyCard(){
   <button class="pill btn-ghost" style="margin-top:8px" onclick="day().rest=!day().rest;done()">${d.rest?'✓ יום מחלה / חופשה (בטל)':'🤒 סמן יום מחלה / חופשה'}</button></div>`;
 }
 views.home=(f=>()=>f()+bodyCard())(views.home);
+render();
+</script>
+<script>
+// ---- v29: challenges, PRs, summary, graphs, calendar, boss, achievements, freeze ----
+const dk=(n,from)=>{const d=from?new Date(from+'T12:00:00'):new Date();d.setDate(d.getDate()-n);return fmtKey(d)};
+const muscleOf=s=>inferMuscle(s.e).muscle, score=s=>(+s.r||0)*(1+(+s.kg||0)/30);
+
+// weekly challenges (week starts Sunday); each completed one = +20 XP per muscle trained that week
+const CH=[['3 אימונים',3,d=>d.sets?.length?1:0],['50 סטים',50,d=>d.sets?.length||0],['חלבון ביעד ב-5 ימים',5,d=>sum(d,'p')>=S.goal.p*.9?1:0]];
+const weekOf=k=>dk(new Date(k+'T12:00:00').getDay(),k);
+const weekDays=w=>[0,1,2,3,4,5,6].map(i=>S.days[dk(-i,w)]).filter(Boolean);
+const progress=w=>CH.map(([n,goal,f])=>({n,goal,v:weekDays(w).reduce((a,d)=>a+f(d),0)}));
+function challengeBonus(cut){
+  const out={};
+  for(const w of new Set(Object.keys(S.days).filter(k=>k<=cut).map(weekOf))){
+    const done=progress(w).filter(c=>c.v>=c.goal).length;
+    if(done)new Set(weekDays(w).flatMap(d=>(d.sets||[]).map(muscleOf))).forEach(m=>out[m]=(out[m]||0)+20*done);
+  }
+  return out;
+}
+const chCard=()=>`<div class="card"><b>🎯 אתגרים שבועיים</b>${progress(weekOf(fmtKey())).map(c=>`<div class="row" style="margin-top:8px"><small>${c.v>=c.goal?'✅ ':''}${c.n}</small><small>${Math.min(c.v,c.goal)}/${c.goal} · +20 XP</small></div><div class="bar"><i style="width:${Math.min(100,c.v/c.goal*100)}%;background:var(--c)"></i></div>`).join('')}</div>`;
+
+// live personal best + end-of-workout summary
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2500)}
+const isPR=(s,date,idx)=>{
+  const prev=Object.entries(S.days).filter(([k])=>k<=date).flatMap(([k,d])=>(d.sets||[]).filter((x,i)=>x.e===s.e&&(k<date||i<idx)));
+  return prev.length>0&&score(s)>Math.max(...prev.map(score));
+};
+function checkNew(from){day().sets.slice(from).forEach((s,i)=>{if(isPR(s,curKey(),from+i))toast(`🏆 שיא אישי! ${s.e}: ${s.r} × ${s.kg} ק״ג`)})}
+const ranksNow=cut=>{xpCut=cut||null;realRanks();xpCut=null;return lastBy};
+function showSummary(){
+  const l=day().sets;if(!l.length)return;
+  const prs=l.filter((s,i)=>isPR(s,curKey(),i)),before=ranksNow(dk(1,curKey())),after=ranksNow(curKey());
+  const ups=Object.keys(after).filter(k=>after[k].i>before[k].i);
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="card" style="text-align:center;width:100%;max-width:340px"><h2>💪 סיכום אימון</h2><p><b>${l.length}</b> סטים · <b>${l.reduce((a,s)=>a+(+s.r||0),0)}</b> חזרות</p><h2 style="color:var(--y)">+${Math.round(l.reduce((a,s)=>a+setXp(s),0))} XP</h2><p>שיאים: <b>${prs.length}</b></p>${ups.map(k=>`<div class="levelup">${badge(after[k],64)}<br><b style="color:${after[k].color}" dir="ltr">${MUSCLE_EN[k]} → ${after[k].name}</b></div>`).join('')}<button class="btn-y" style="width:100%;margin-top:10px">סגור</button></div>`;
+  o.querySelector('button').onclick=()=>o.remove();document.body.appendChild(o);
+}
+const fin=finishSet,add=addSet;
+finishSet=()=>{const n=day().sets.length;fin();checkNew(n);if(!day().plan?.length)showSummary()};
+addSet=()=>{const n=day().sets.length;add();checkNew(n)};
+
+// per-exercise graph + PR board
+const line=(v,col)=>{if(v.length<2)return '<small>צריך לפחות 2 מדידות לגרף</small>';const lo=Math.min(...v),r=Math.max(...v)-lo||1;return `<svg viewBox="0 0 300 80" style="width:100%" direction="ltr"><polyline fill="none" stroke="${col}" stroke-width="3" points="${v.map((x,i)=>`${5+i*290/(v.length-1)},${72-(x-lo)/r*64}`).join(' ')}"/></svg>`};
+let graphEx='';
+function graphCard(){
+  const all=Object.keys(S.days).sort().flatMap(k=>S.days[k].sets||[]),names=[...new Set(all.map(s=>s.e))];
+  if(!names.length)return '';
+  const e=names.includes(graphEx)?graphEx:names[0];
+  const best=n=>all.filter(s=>s.e===n).reduce((a,s)=>score(s)>score(a)?s:a);
+  const pts=Object.keys(S.days).sort().map(k=>(S.days[k].sets||[]).filter(s=>s.e===e)).filter(l=>l.length).map(l=>Math.max(...l.map(s=>+s.r||0)));
+  return `<div class="card"><b>📈 התקדמות (מקסימום חזרות)</b><select style="width:100%;margin:6px 0" onchange="graphEx=this.value;render()">${names.map(n=>`<option ${n===e?'selected':''}>${esc(n)}</option>`).join('')}</select>${line(pts,GOOD)}
+  <details><summary>🏆 לוח שיאים</summary>${names.map(n=>{const b=best(n);return `<div class="row"><small dir="ltr">${esc(n)}</small><b dir="ltr">${b.r} × ${b.kg} kg</b></div>`}).join('')}</details></div>`;
+}
+// monthly calendar
+function calCard(){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth(),count=new Date(y,m+1,0).getDate();
+  const cells=[...Array(new Date(y,m,1).getDay()).fill(''),...Array.from({length:count},(_,i)=>i+1)];
+  return `<div class="card"><b>🗓️ אימונים החודש</b><div class="month">${'אבגדהוש'.split('').map(d=>`<small>${d}</small>`).join('')}${cells.map(d=>{if(!d)return '<span></span>';const c=S.days[fmtKey(new Date(y,m,d))]?.sets?.length||0;return `<span style="background:${c>=20?'#22c55e':c>=10?'#15803d':c?'#14532d':'var(--card2)'}">${d}</span>`}).join('')}</div></div>`;
+}
+// monthly boss challenge
+function setBoss(k,v){const m=fmtKey().slice(0,7);S.boss={...S.boss,[m]:{...S.boss?.[m],[k]:+v||0}};done()}
+function bossCard(){
+  const m=fmtKey().slice(0,7),cur=S.boss?.[m]||{};
+  return `<div class="card"><b>👹 Boss challenge החודשי</b>${[['push','שכיבות סמיכה (מקסימום)'],['plank','פלאנק (שניות)']].map(([k,l])=>`<div class="row" style="margin-top:8px"><small>${l}</small><input type="number" style="width:90px" value="${cur[k]||''}" onchange="setBoss('${k}',this.value)"></div>${line(Object.keys(S.boss||{}).sort().map(x=>S.boss[x][k]).filter(Boolean),MID)}`).join('')}</div>`;
+}
+// achievements + before/after map
+function rankExtras(){
+  const now=ranksNow(),old=ranksNow(dk(30));ranksNow();
+  const days=Object.values(S.days),w=days.filter(d=>d.sets?.length).length,n=days.reduce((a,d)=>a+(d.sets?.length||0),0);
+  const A=[['אימון ראשון',w,1],['10 אימונים',w,10],['50 אימונים',w,50],['100 סטים',n,100],['1000 סטים',n,1000],['רצף 30 ימים',streak(),30],['שריר ראשון ב-Titan',Object.values(now).some(r=>r.t>=3)?1:0,1],['Boss ראשון',Object.keys(S.boss||{}).length,1]];
+  return `<div class="card"><b>🎖️ הישגים</b>${A.map(([l,v,g])=>`<div class="row" style="margin-top:6px;opacity:${v>=g?1:.45}"><span>${v>=g?'🏅':'🔒'} ${l}</span><small>${Math.min(v,g)}/${g}</small></div>`).join('')}</div>
+  <div class="card"><b>לפני 30 יום</b>${bodyMap(k=>old[k].color)}<b>היום</b>${bodyMap(k=>now[k].color)}</div>`;
+}
+// streak freeze: one earned per 14 straight days (max 2), spent automatically on a missed day
+let freezes=0;
+streak=()=>{
+  const first=Object.keys(S.days).filter(k=>hasAnyActivity(S.days[k])).sort()[0],today=fmtKey();
+  let run=0;freezes=0;if(!first)return 0;
+  for(let k=first;k<=today;k=dk(-1,k)){
+    if(S.days[k]&&hasAnyActivity(S.days[k])){if(++run%14===0)freezes=Math.min(2,freezes+1)}
+    else if(k!==today){if(freezes)freezes--;else run=0}
+  }
+  return run;
+};
+const prevRanks=ranksCard;
+ranksCard=()=>gymTab==='rank'?prevRanks()+rankExtras():'';
+views.gym=(f=>()=>f()+(gymTab==='train'?`${day().sets.length?'<button class="btn-y" style="width:100%" onclick="showSummary()">📋 סיכום אימון</button>':''}${graphCard()}${bossCard()}`:''))(views.gym);
+views.home=(f=>()=>{streak();return f()+chCard()+calCard()+`<div class="card"><small>🧊 הקפאות רצף: <b>${freezes}</b>/2 · אחת על כל 14 ימים רצופים</small></div>`})(views.home);
 render();
 </script>
 </body>
