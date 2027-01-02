@@ -715,7 +715,23 @@ const views={
       ${card('TDEE מכויל',td.reason,spark(kc,'var(--y)'),`${td.value} <small>קק״ל</small>`)}
       ${card('משקל מגמה (EMA)','30 שקילות',spark(t,t.length>1?weightColor(t.at(-1)-t[0]):MID),t.length?`${t.at(-1).toFixed(1)} <small>ק״ג</small>`:'אין שקילות')}
       ${card('מאקרו','חלוקה שבועית',macrosChart(),`${v('p')}P · ${v('c')}C · ${v('f')}F`)}
-      ${card('קצב שבועי','יעד שינוי',`<small style="margin:6px 0">${g.weeklyRate>0?'+':''}${g.weeklyRate} ק״ג/שבוע</small>`)}
+      ${(()=>{
+  const tdeeVal = td.value || g.baseTdee || 2650;
+  const kcalDiff = (g.k - tdeeVal);
+  const kcalRate = Math.round((kcalDiff * 7 / 7700) * 100) / 100;
+  const pct = Math.min(100, Math.round(Math.abs(kcalRate) / 1.0 * 100));
+  const col = weightColor(kcalRate);
+  return card(
+    'קצב שבועי',
+    `לפי יעד קלוריות (${kcalDiff>=0?'+':''}${kcalDiff} קק״ל/יום)`,
+    `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+       <b dir="ltr" style="font-size:1.15rem;color:${col}">${kcalRate>0?'+':''}${kcalRate.toFixed(2)} kg/wk</b>
+       <span class="tag" style="color:${col};border-color:${col}44">${kcalDiff<0?'גירעון':kcalDiff>0?'עודף':'איזון'}</span>
+     </div>
+     <div class="bar" style="margin:6px 0 2px"><i style="width:${pct}%;background:${col}"></i></div>`,
+    ''
+  );
+})()}
     </div>
 
     <h2>מים וצעדים</h2>
@@ -1667,22 +1683,14 @@ render();
 // ---- v30: weight projection ("if you keep going like this") ----
 let projWeeks = 8;
 function calcRatePerWeek(){
-  const entries = Object.entries(S.days).filter(([,d])=>d && +d.weight > 0).sort((a,b)=>a[0].localeCompare(b[0]));
-  if(entries.length >= 2){
-    const [k0,d0] = entries[0], [k1,d1] = entries.at(-1);
-    const days = (new Date(k1+'T12:00:00') - new Date(k0+'T12:00:00')) / 864e5;
-    if(days >= 3){
-      const rate = ((+d1.weight - +d0.weight) / days) * 7;
-      return { rate: Math.round(rate*100)/100, source: 'מגמת שקילות', baseW: +d1.weight };
-    }
-  }
   const t = trend();
   const baseW = t.length ? +t.at(-1) : (+day().weight || 108);
   const g = S.goal || {};
-  const rate = (typeof g.weeklyRate === 'number' && g.weeklyRate !== 0)
-    ? g.weeklyRate
-    : ((g.baseTdee && g.k) ? Math.round(((g.k - g.baseTdee)*7/7700)*100)/100 : -0.45);
-  return { rate, source: 'קצב יעד / TDEE', baseW };
+  const td = calcAdaptiveTdee();
+  const tdeeVal = td.value || g.baseTdee || 2650;
+  const kcalDiff = (g.k - tdeeVal);
+  const rate = Math.round((kcalDiff * 7 / 7700) * 100) / 100;
+  return { rate, source: `יעד קלוריות (${g.k} מול TDEE ${tdeeVal})`, baseW };
 }
 function projectCard(){
   const {rate, source, baseW} = calcRatePerWeek();
